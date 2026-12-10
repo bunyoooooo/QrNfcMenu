@@ -1,0 +1,238 @@
+(function () {
+  let activeTab = 'active'; // active | table | delivery | completed
+  let soundEnabled = true;
+  let knownOrderIds = new Set();
+  let initialLoaded = false;
+
+  function renderSyncBadge() {
+    const badge = document.getElementById('syncBadge');
+    const info = Store.getSyncInfo();
+    if (info.syncProvider && info.syncProvider !== 'none' && info.syncUrl) {
+      badge.className = 'pill pill-success';
+      badge.textContent = '● ' + info.syncProvider.toUpperCase();
+    } else {
+      badge.className = 'pill';
+      badge.textContent = '● Local / data';
+    }
+  }
+
+  function renderSoundButton() {
+    const btn = document.getElementById('soundToggleBtn');
+    btn.textContent = soundEnabled ? '🔔 ' + I18n.t('soundOn') : '🔕 ' + I18n.t('soundOff');
+  }
+
+  function renderFilters(orders, showCompleted) {
+    const el = document.getElementById('cashierFilters');
+    const activeCount = orders.filter(function (o) { return o.status !== 'completed'; }).length;
+    const tableCount = orders.filter(function (o) { return o.type === 'table' && o.status !== 'completed'; }).length;
+    const deliveryCount = orders.filter(function (o) { return o.type === 'delivery' && o.status !== 'completed'; }).length;
+    const compCount = orders.filter(function (o) { return o.status === 'completed'; }).length;
+
+    const tabs = [
+      { id: 'active', label: I18n.t('cashierActive') + ' (' + activeCount + ')' },
+      { id: 'table', label: I18n.t('cashierTables') + ' (' + tableCount + ')' },
+      { id: 'delivery', label: I18n.t('cashierDelivery') + ' (' + deliveryCount + ')' }
+    ];
+    if (showCompleted) {
+      tabs.push({ id: 'completed', label: I18n.t('cashierCompleted') + ' (' + compCount + ')' });
+    } else if (activeTab === 'completed') {
+      activeTab = 'active';
+    }
+
+    el.innerHTML = tabs.map(function (tab) {
+      return (
+        '<button type="button" class="cat-chip ' + (activeTab === tab.id ? 'active' : '') + '" data-tab="' + tab.id + '">' +
+        UI.escapeHtml(tab.label) +
+        '</button>'
+      );
+    }).join('');
+
+    el.querySelectorAll('[data-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeTab = btn.getAttribute('data-tab');
+        renderAll();
+      });
+    });
+  }
+
+  function openTicket(order, db) {
+    const currency = db.settings.currency || 'сум';
+    const body = document.getElementById('printTicketBody');
+    const title = order.type === 'table'
+      ? I18n.t('tableBadge', { num: order.tableNumber })
+      : I18n.t('deliveryBadge');
+    body.innerHTML =
+      '<div style="text-align:center;margin-bottom:8px;">' +
+      '<strong>' + UI.escapeHtml(I18n.loc(db.settings.restaurantName)) + '</strong><br/>' +
+      '#' + UI.escapeHtml(order.shortCode) + ' · ' + UI.escapeHtml(title) + '<br/>' +
+      UI.escapeHtml(UI.formatTime(order.createdAt)) +
+      '</div><hr/>' +
+      order.items.map(function (it) {
+        return (
+          '<div style="display:flex;justify-content:space-between;margin:4px 0;">' +
+          '<span>' + UI.escapeHtml(I18n.loc(it.name)) + ' ×' + it.qty + '</span>' +
+          '<span>' + UI.escapeHtml(I18n.formatPrice(it.price * it.qty, currency)) + '</span>' +
+          '</div>'
+        );
+      }).join('') +
+      '<hr/>' +
+      (order.customer && order.customer.note ? '<div>Note: ' + UI.escapeHtml(order.customer.note) + '</div>' : '') +
+      (order.customer && order.customer.phone ? '<div>Tel: ' + UI.escapeHtml(order.customer.phone) + '</div>' : '') +
+      (order.customer && order.customer.address ? '<div>Addr: ' + UI.escapeHtml(order.customer.address) + '</div>' : '') +
+      '<div style="display:flex;justify-content:space-between;font-weight:bold;margin-top:8px;">' +
+      '<span>' + UI.escapeHtml(I18n.t('total')) + '</span>' +
+      '<span>' + UI.escapeHtml(I18n.formatPrice(order.total, currency)) + '</span>' +
+      '</div>';
+    document.getElementById('printTicketModal').classList.remove('hidden');
+  }
+
+  function renderAll() {
+    const db = Store.getDb();
+    UI.applyThemeAndBrand(db.settings);
+    const cashierCfg = db.settings.cashier || {};
+    document.getElementById('cashierPageTitle').textContent = I18n.loc(cashierCfg.title) || 'Касса';
+    renderSyncBadge();
+    renderSoundButton();
+
+    const orders = Store.getOrdersList();
+    if (!initialLoaded) {
+      orders.forEach(function (o) { knownOrderIds.add(o.id); });
+      initialLoaded = true;
+    } else {
+      orders.forEach(function (o) {
+        if (!knownOrderIds.has(o.id)) {
+          knownOrderIds.add(o.id);
+          if (soundEnabled) UI.playChime('new');
+          UI.showToast(I18n.t('newOrderToast', { id: o.shortCode }), 'success');
+        }
+      });
+    }
+
+    renderFilters(orders, cashierCfg.showCompleted !== false);
+
+    const grid = document.getElementById('cashierGrid');
+    grid.className = 'cashier-grid ' + (cashierCfg.compactMode ? 'compact' : '');
+    const currency = db.settings.currency || 'сум';
+
+    const filtered = orders.filter(function (o) {
+      if (activeTab === 'active') return o.status !== 'completed';
+      if (activeTab === 'table') return o.type === 'table' && o.status !== 'completed';
+      if (activeTab === 'delivery') return o.type === 'delivery' && o.status !== 'completed';
+      return o.status === 'completed';
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="panel-card muted">' + UI.escapeHtml(I18n.t('cashierEmpty')) + '</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(function (o) {
+      const typeBadge = o.type === 'table'
+        ? '<span class="pill pill-accent">🪑 ' + UI.escapeHtml(I18n.t('tableBadge', { num: o.tableNumber })) + '</span>'
+        : '<span class="pill pill-info">🛵 ' + UI.escapeHtml(I18n.t('deliveryBadge')) + '</span>';
+
+      const itemsHtml = (o.items || []).map(function (it) {
+        return (
+          '<li>' +
+          '<span><strong>' + it.qty + '×</strong> ' + UI.escapeHtml(I18n.loc(it.name)) + '</span>' +
+          '<span>' + UI.escapeHtml(I18n.formatPrice(it.price * it.qty, currency)) + '</span>' +
+          '</li>'
+        );
+      }).join('');
+
+      let custHtml = '';
+      if (o.type === 'delivery' && o.customer) {
+        const geo = o.customer.geo;
+        const mapHref = geo && geo.lat != null
+          ? 'https://www.google.com/maps?q=' + encodeURIComponent(geo.lat + ',' + geo.lng)
+          : '';
+        custHtml =
+          '<div class="geo-box">' +
+          '<div><strong>' + UI.escapeHtml(I18n.t('phone')) + ':</strong> <a href="tel:' + UI.escapeHtml(o.customer.phone) + '">' + UI.escapeHtml(o.customer.phone) + '</a></div>' +
+          '<div><strong>' + UI.escapeHtml(I18n.t('address')) + ':</strong> ' + UI.escapeHtml(o.customer.address) + '</div>' +
+          (geo && geo.lat != null
+            ? '<div><strong>' + UI.escapeHtml(I18n.t('coordinates')) + ':</strong> ' + Number(geo.lat).toFixed(5) + ', ' + Number(geo.lng).toFixed(5) +
+              ' · <a href="' + UI.escapeHtml(mapHref) + '" target="_blank" rel="noopener">' + UI.escapeHtml(I18n.t('openMap')) + ' ↗</a></div>'
+            : '') +
+          (o.customer.note ? '<div><strong>' + UI.escapeHtml(I18n.t('note')) + ':</strong> ' + UI.escapeHtml(o.customer.note) + '</div>' : '') +
+          '</div>';
+      } else if (o.customer && o.customer.note) {
+        custHtml = '<div class="geo-box"><strong>' + UI.escapeHtml(I18n.t('note')) + ':</strong> ' + UI.escapeHtml(o.customer.note) + '</div>';
+      }
+
+      let actionBtn = '';
+      if (o.status === 'new') {
+        actionBtn = '<button type="button" class="btn btn-warning" style="flex:1;" data-status="kitchen" data-id="' + UI.escapeHtml(o.id) + '">🍳 ' + UI.escapeHtml(I18n.t('sendToKitchen')) + '</button>';
+      } else if (o.status === 'kitchen') {
+        actionBtn = '<button type="button" class="btn btn-success" style="flex:1;" data-status="ready" data-id="' + UI.escapeHtml(o.id) + '">✅ ' + UI.escapeHtml(I18n.t('markReady')) + '</button>';
+      } else if (o.status === 'ready') {
+        actionBtn = '<button type="button" class="btn btn-secondary" style="flex:1;" data-status="completed" data-id="' + UI.escapeHtml(o.id) + '">✔ ' + UI.escapeHtml(I18n.t('markCompleted')) + '</button>';
+      }
+
+      return (
+        '<article class="order-card status-' + UI.escapeHtml(o.status) + '">' +
+        '<div class="order-card-head">' +
+        '<div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<strong style="font-size:1.1rem;">#' + UI.escapeHtml(o.shortCode) + '</strong>' +
+        typeBadge +
+        '</div>' +
+        '<div class="muted" style="font-size:0.82rem;margin-top:4px;">' + UI.escapeHtml(UI.formatTime(o.createdAt)) + '</div>' +
+        '</div>' +
+        '<div>' + UI.statusBadge(o.status) + '</div>' +
+        '</div>' +
+        '<ul class="order-items-list">' + itemsHtml + '</ul>' +
+        custHtml +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.05rem;">' +
+        '<span>' + UI.escapeHtml(I18n.t('total')) + '</span>' +
+        '<span>' + UI.escapeHtml(I18n.formatPrice(o.total, currency)) + '</span>' +
+        '</div>' +
+        '<div class="no-print" style="display:flex;gap:8px;">' +
+        actionBtn +
+        '<button type="button" class="btn btn-secondary btn-sm" data-print="' + UI.escapeHtml(o.id) + '">🖨 ' + UI.escapeHtml(I18n.t('printTicket')) + '</button>' +
+        '</div></article>'
+      );
+    }).join('');
+
+    grid.querySelectorAll('[data-status]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        try {
+          await Store.updateOrderStatus(btn.getAttribute('data-id'), btn.getAttribute('data-status'));
+        } catch (err) {
+          UI.showToast(String(err.message || err), 'error');
+        }
+      });
+    });
+
+    grid.querySelectorAll('[data-print]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = btn.getAttribute('data-print');
+        const order = Store.getDb().orders[id];
+        if (order) openTicket(order, Store.getDb());
+      });
+    });
+  }
+
+  async function boot() {
+    const db = await Store.init();
+    soundEnabled = !db.settings.cashier || db.settings.cashier.soundEnabled !== false;
+    UI.renderLangSwitcher('langSwitch', renderAll);
+    renderAll();
+
+    document.getElementById('soundToggleBtn').addEventListener('click', function () {
+      soundEnabled = !soundEnabled;
+      renderSoundButton();
+    });
+    document.getElementById('closeTicketBtn').addEventListener('click', function () {
+      document.getElementById('printTicketModal').classList.add('hidden');
+    });
+    document.getElementById('doPrintBtn').addEventListener('click', function () {
+      window.print();
+    });
+
+    Store.subscribe(renderAll);
+  }
+
+  boot();
+})();

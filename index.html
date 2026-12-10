@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Доставка — Ресторан</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img id="brandLogo" class="brand-logo" src="assets/logo.svg" alt="Logo" />
+        <div style="min-width:0;">
+          <h1 id="brandName" class="brand-title">Очаг &amp; Вкус</h1>
+          <div id="brandTag" class="brand-sub"></div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="modeBadge" class="pill pill-accent">Доставка на дом</span>
+        <div id="langSwitch"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h2 id="heroTitle">Заказ с доставкой до двери</h2>
+        <p id="heroDesc">Выберите блюда, проверьте корзину и укажите точку на карте.</p>
+      </div>
+    </section>
+
+    <div id="myOrdersWrap" class="hidden"></div>
+
+    <div class="toolbar">
+      <div id="catBar" class="cat-bar" style="flex:1;"></div>
+      <div class="search-box" style="width:100%;">
+        <input id="searchInput" class="input" type="search" placeholder="Поиск по меню..." />
+      </div>
+    </div>
+
+    <div class="menu-layout">
+      <div id="dishGrid" class="dish-grid"></div>
+      <aside id="cartPanel" class="cart-panel desktop-only"></aside>
+    </div>
+  </main>
+
+  <button type="button" id="mobileCartBar" class="mobile-cart-bar hidden"></button>
+
+  <div id="checkoutModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Подтверждение заказа</h3>
+        <button type="button" id="closeModalBtn" class="btn btn-secondary btn-icon" aria-label="Close">✕</button>
+      </div>
+      <p id="modalHint" class="muted" style="margin-top:0;font-size:0.9rem;"></p>
+
+      <div id="checkoutReviewList" style="margin-bottom:16px;"></div>
+
+      <form id="checkoutForm" class="form-grid">
+        <div class="form-row-2">
+          <div class="field">
+            <label id="lblPhone" for="custPhone">Номер телефона *</label>
+            <input id="custPhone" class="input" type="tel" required placeholder="+998 90 123 45 67" />
+          </div>
+          <div class="field">
+            <label id="lblAddress" for="custAddress">Адрес доставки *</label>
+            <input id="custAddress" class="input" type="text" required placeholder="ул. Амира Темура, д. 15" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="lblComment" for="custComment">Комментарий</label>
+          <input id="custComment" class="input" type="text" placeholder="Домофон, этаж..." />
+        </div>
+
+        <div class="field">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <label id="lblGeoTitle" style="margin:0;">Геолокация на карте</label>
+            <button type="button" id="detectGeoBtn" class="btn btn-secondary btn-sm">📍 Определить мою геолокацию (GPS)</button>
+          </div>
+          <div id="deliveryMap" class="map-box"></div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
+            <small id="geoHintText" class="muted"></small>
+            <span id="geoCoordsStatus" class="muted" style="font-size:0.82rem;"></span>
+          </div>
+        </div>
+
+        <button type="submit" id="submitOrderBtn" class="btn btn-primary" style="width:100%;padding:13px;">
+          Подтвердить и отправить
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/menu-common.js"></script>
+  <script src="js/delivery.js"></script>
+</body>
+</html>

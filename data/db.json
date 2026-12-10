@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "updatedAt": 1765360000000,
+  "settings": {
+    "restaurantName": {
+      "ru": "Очаг & Вкус",
+      "uz": "O'choq & Ta'm"
+    },
+    "tagline": {
+      "ru": "Восточная и авторская кухня на открытом огне",
+      "uz": "Ochiq olovda tayyorlangan milliy va mualliflik taomlari"
+    },
+    "logo": "assets/logo.svg",
+    "currency": "сум",
+    "theme": "warm",
+    "accentColor": "#C85A32",
+    "deliveryFee": 15000,
+    "freeDeliveryFrom": 150000,
+    "adminPasswordHash": "ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270",
+    "cashier": {
+      "title": {
+        "ru": "Касса ресторана",
+        "uz": "Restoran kassasi"
+      },
+      "soundEnabled": true,
+      "compactMode": false,
+      "showCompleted": true,
+      "tableCount": 12
+    }
+  },
+  "categories": [
+    { "id": "mains", "name": { "ru": "Горячие блюда", "uz": "Issiq taomlar" }, "order": 1 },
+    { "id": "salads", "name": { "ru": "Салаты", "uz": "Salatlar" }, "order": 2 },
+    { "id": "soups", "name": { "ru": "Супы", "uz": "Sho'rvalar" }, "order": 3 },
+    { "id": "bakery", "name": { "ru": "Выпечка", "uz": "Pishiriqlar" }, "order": 4 },
+    { "id": "drinks", "name": { "ru": "Напитки", "uz": "Ichimliklar" }, "order": 5 },
+    { "id": "desserts", "name": { "ru": "Десерты", "uz": "Desertlar" }, "order": 6 }
+  ],
+  "dishes": [
+    {
+      "id": "dish_plov",
+      "categoryId": "mains",
+      "name": { "ru": "Плов по-самаркандски", "uz": "Samarqandcha osh" },
+      "description": {
+        "ru": "Рассыпчатый рис лазер, томлёная говядина, жёлтая морковь, нут и зира.",
+        "uz": "Lazer guruchi, yumshoq mol go'shti, sariq sabzi, no'xat va zira bilan."
+      },
+      "price": 48000,
+      "stock": 25,
+      "available": true,
+      "image": "assets/dishes/plov.svg"
+    },
+    {
+      "id": "dish_shashlik",
+      "categoryId": "mains",
+      "name": { "ru": "Шашлык из баранины", "uz": "Qo'y go'shtidan shashlik" },
+      "description": {
+        "ru": "Сочные кусочки мякоти на углях с маринованным луком и лавашом.",
+        "uz": "Ko'mirda pishirilgan sersuv qo'y go'shti, piyoz va lavash bilan."
+      },
+      "price": 56000,
+      "stock": 18,
+      "available": true,
+      "image": "assets/dishes/shashlik.svg"
+    },
+    {
+      "id": "dish_lagman",
+      "categoryId": "mains",
+      "name": { "ru": "Уйгурский лагман", "uz": "Uyg'ur lag'moni" },
+      "description": {
+        "ru": "Тянутая вручную лапша с обжаренной говядиной, перцем и соусом.",
+        "uz": "Qo'lda cho'zilgan xamir, qovurilgan mol go'shti va sabzavotli qayla."
+      },
+      "price": 42000,
+      "stock": 20,
+      "available": true,
+      "image": "assets/dishes/lagman.svg"
+    },
+    {
+      "id": "dish_caesar",
+      "categoryId": "salads",
+      "name": { "ru": "Цезарь с курицей гриль", "uz": "Gril tovuqli Sezar" },
+      "description": {
+        "ru": "Хрустящий романо, филе гриль, соус цезарь, пармезан и гренки.",
+        "uz": "Qarsildoq romano salati, gril tovuq, parmezan va maxsus sous."
+      },
+      "price": 39000,
+      "stock": 15,
+      "available": true,
+      "image": "assets/dishes/caesar.svg"
+    },
+    {
+      "id": "dish_achichuk",
+      "categoryId": "salads",
+      "name": { "ru": "Салат Ачичук", "uz": "Achichuk salati" },
+      "description": {
+        "ru": "Спелые розовые томаты, тонкий красный лук, базилик и острый перец.",
+        "uz": "Pishgan pushti pomidor, yupqa qizil piyoz, rayhon va achchiq qalampir."
+      },
+      "price": 18000,
+      "stock": 30,
+      "available": true,
+      "image": "assets/dishes/achichuk.svg"
+    },
+    {
+      "id": "dish_shurpa",
+      "categoryId": "soups",
+      "name": { "ru": "Шурпа по-домашнему", "uz": "Uy sharoitida sho'rva" },
+      "description": {
+        "ru": "Наваристый бульон из баранины с крупными овощами и зеленью.",
+        "uz": "Qo'y go'shtidan to'yimli bulyon, yirik sabzavotlar va ko'katlar bilan."
+      },
+      "price": 34000,
+      "stock": 20,
+      "available": true,
+      "image": "assets/dishes/shurpa.svg"
+    },
+    {
+      "id": "dish_samsa",
+      "categoryId": "bakery",
+      "name": { "ru": "Самса из тандыра (2 шт.)", "uz": "Tandirdan somsa (2 dona)" },
+      "description": {
+        "ru": "Слоёное тесто с рубленой говядиной, луком и кунжутом.",
+        "uz": "Qatlama xamir, maydalangan mol go'shti, piyoz va kunjut bilan."
+      },
+      "price": 24000,
+      "stock": 35,
+      "available": true,
+      "image": "assets/dishes/samsa.svg"
+    },
+    {
+      "id": "dish_khachapuri",
+      "categoryId": "bakery",
+      "name": { "ru": "Хачапури по-аджарски", "uz": "Adjaricha xachapuri" },
+      "description": {
+        "ru": "Лодочка из печи с тягучим сыром сулугуни и сливочным яйцом.",
+        "uz": "Pechdan chiqqan qayiqcha, erigan suluguni pishlog'i va tuxum bilan."
+      },
+      "price": 45000,
+      "stock": 14,
+      "available": true,
+      "image": "assets/dishes/khachapuri.svg"
+    },
+    {
+      "id": "dish_lemonade",
+      "categoryId": "drinks",
+      "name": { "ru": "Ягодный лимонад 0.5 л", "uz": "Rezavorli limonad 0.5 l" },
+      "description": {
+        "ru": "Свежая малина, клубника, мята, сок лимона и газированная вода.",
+        "uz": "Yangi malina, qulupnay, yalpiz, limon sharbati va gazli suv."
+      },
+      "price": 22000,
+      "stock": 40,
+      "available": true,
+      "image": "assets/dishes/lemonade.svg"
+    },
+    {
+      "id": "dish_tea",
+      "categoryId": "drinks",
+      "name": { "ru": "Чай с чабрецом (чайник)", "uz": "Tog' rayhonli choy (choynak)" },
+      "description": {
+        "ru": "Ароматный чёрный чай с горным чабрецом, лимоном и мятой.",
+        "uz": "Tog' rayhoni, limon va yalpizli xushbo'y qora choy."
+      },
+      "price": 16000,
+      "stock": 40,
+      "available": true,
+      "image": "assets/dishes/tea.svg"
+    },
+    {
+      "id": "dish_medovik",
+      "categoryId": "desserts",
+      "name": { "ru": "Домашний медовик", "uz": "Uy medovigi" },
+      "description": {
+        "ru": "Нежные медовые коржи со сметанным кремом и карамельной крошкой.",
+        "uz": "Smetanali krem va karamelli mayda bilan yumshoq asalli tort."
+      },
+      "price": 28000,
+      "stock": 12,
+      "available": true,
+      "image": "assets/dishes/medovik.svg"
+    },
+    {
+      "id": "dish_cheesecake",
+      "categoryId": "desserts",
+      "name": { "ru": "Чизкейк Сан-Себастьян", "uz": "San-Sebastyan chizkeyki" },
+      "description": {
+        "ru": "Карамельная корочка и нежнейшая сливочная середина с ягодным соусом.",
+        "uz": "Karamelli qobiq va rezavorli sous bilan mayin qaymoqli chizkeyk."
+      },
+      "price": 36000,
+      "stock": 10,
+      "available": true,
+      "image": "assets/dishes/cheesecake.svg"
+    }
+  ],
+  "orders": {}
+}

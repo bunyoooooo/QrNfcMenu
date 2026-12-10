@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Касса — Ресторан</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img id="brandLogo" class="brand-logo" src="assets/logo.svg" alt="Logo" />
+        <div style="min-width:0;">
+          <h1 id="cashierPageTitle" class="brand-title">Касса ресторана</h1>
+          <div id="brandName" class="brand-sub"></div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="syncBadge" class="pill"></span>
+        <button type="button" id="soundToggleBtn" class="btn btn-secondary btn-sm"></button>
+        <div id="langSwitch"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="cashierFilters" class="admin-tabs no-print"></div>
+    <div id="cashierGrid" class="cashier-grid"></div>
+  </main>
+
+  <div id="printTicketModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-head no-print">
+        <h3>Чек / Кухня</h3>
+        <button type="button" id="closeTicketBtn" class="btn btn-secondary btn-icon">✕</button>
+      </div>
+      <div id="printTicketBody" style="font-family:monospace;font-size:0.9rem;"></div>
+      <div class="no-print" style="margin-top:14px;display:flex;gap:10px;">
+        <button type="button" id="doPrintBtn" class="btn btn-primary" style="flex:1;">Печать</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/cashier.js"></script>
+</body>
+</html>

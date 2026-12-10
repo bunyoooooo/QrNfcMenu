@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админ-панель — Ресторан</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img id="brandLogo" class="brand-logo" src="assets/logo.svg" alt="Logo" />
+        <div style="min-width:0;">
+          <h1 id="adminHeaderTitle" class="brand-title">Панель администратора</h1>
+          <div id="brandName" class="brand-sub"></div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm hidden">Выйти</button>
+        <div id="langSwitch"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Password Gate -->
+    <section id="authGate" class="panel-card" style="max-width:420px;margin:48px auto;">
+      <h2 id="lockTitle" style="margin-top:0;">Вход для администратора</h2>
+      <p id="lockSub" class="muted" style="font-size:0.9rem;"></p>
+      <form id="loginForm" class="form-grid">
+        <div class="field">
+          <label id="lblLoginPass" for="loginPass">Пароль</label>
+          <input id="loginPass" class="input" type="password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary">Войти</button>
+      </form>
+    </section>
+
+    <!-- Admin Workspace -->
+    <section id="adminWorkspace" class="hidden">
+      <div id="syncStatusBanner" class="panel-card no-print" style="margin-top:16px;padding:12px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;"></div>
+      <div id="adminTabs" class="admin-tabs no-print"></div>
+      <div id="adminTabContent"></div>
+    </section>
+  </main>
+
+  <!-- Dish Modal -->
+  <div id="dishModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="dishModalTitle">Блюдо</h3>
+        <button type="button" id="closeDishModal" class="btn btn-secondary btn-icon">✕</button>
+      </div>
+      <form id="dishForm" class="form-grid">
+        <input type="hidden" id="dishId" />
+        <div class="form-row-2">
+          <div class="field">
+            <label for="dishNameRu">Название (RU) *</label>
+            <input id="dishNameRu" class="input" required />
+          </div>
+          <div class="field">
+            <label for="dishNameUz">Nomi (UZ) *</label>
+            <input id="dishNameUz" class="input" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="dishDescRu">Описание (RU)</label>
+            <textarea id="dishDescRu" class="textarea" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label for="dishDescUz">Tavsif (UZ)</label>
+            <textarea id="dishDescUz" class="textarea" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="dishCategory">Класс / Категория *</label>
+            <select id="dishCategory" class="select" required></select>
+          </div>
+          <div class="field">
+            <label for="dishPrice">Цена *</label>
+            <input id="dishPrice" class="input" type="number" min="0" step="500" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="dishStock">Количество в наличии (шт.)</label>
+            <input id="dishStock" class="input" type="number" min="0" step="1" required />
+          </div>
+          <div class="field">
+            <label for="dishAvailable">Статус</label>
+            <select id="dishAvailable" class="select">
+              <option value="true">В наличии</option>
+              <option value="false">Скрыто / Нет в наличии</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dishImageUrl">Фото (ссылка или загрузка с устройства)</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="dishImageUrl" class="input" placeholder="assets/dishes/plov.svg или https://..." />
+            <label class="btn btn-secondary btn-sm" style="margin:0;white-space:nowrap;cursor:pointer;">
+              📁 Загрузить
+              <input id="dishImageFile" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" id="cancelDishBtn" class="btn btn-secondary">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

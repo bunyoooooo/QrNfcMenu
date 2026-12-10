@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#FDF2F4"/>
+  <ellipse cx="200" cy="224" rx="76" ry="16" fill="#F3D6DC"/>
+  <path d="M148 76H252L238 214C237 222 230 228 222 228H178C170 228 163 222 162 214L148 76Z" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="4"/>
+  <path d="M154 110H246L235 210C234 216 228 220 222 220H178C172 220 166 216 165 210L154 110Z" fill="#FB7185"/>
+  <path d="M158 148H242L235 210C234 216 228 220 222 220H178C172 220 166 216 165 210L158 148Z" fill="#E11D48" opacity="0.55"/>
+  <rect x="172" y="122" width="22" height="22" rx="5" transform="rotate(14 172 122)" fill="#FFF1F2" opacity="0.7"/>
+  <rect x="206" y="134" width="20" height="20" rx="5" transform="rotate(-12 206 134)" fill="#FFF1F2" opacity="0.7"/>
+  <circle cx="192" cy="182" r="10" fill="#9F1239"/>
+  <circle cx="216" cy="168" r="9" fill="#881337"/>
+  <line x1="224" y1="42" x2="206" y2="148" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="164" cy="96" r="14" fill="#FACC15"/>
+  <path d="M226 94C236 88 242 98 234 106C226 108 220 100 226 94Z" fill="#16A34A"/>
+</svg>
