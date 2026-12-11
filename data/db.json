@@ -3,8 +3,8 @@
   "updatedAt": 1765360000000,
   "settings": {
     "restaurantName": {
-      "ru": "qr-menu",
-      "uz": "qr-menu"
+      "ru": "QrNfcMenu",
+      "uz": "QrNfcMenu"
     },
     "tagline": {
       "ru": "restaurant os · all-in-one",

@@ -1,5 +1,5 @@
 (function (global) {
-  const DB_LOCAL_KEY = 'rest_db_v2';
+  const DB_LOCAL_KEY = 'rest_db_v3';
   const SYNC_OVERRIDE_KEY = 'rest_sync_override_v1';
   const CHANNEL_NAME = 'rest_sync_channel_v1';
 
@@ -163,7 +163,7 @@
       if (local) return normalizeDb(JSON.parse(local));
       return normalizeDb({
         settings: {
-          restaurantName: { ru: 'Ресторан', uz: 'Restoran' },
+          restaurantName: { ru: 'QrNfcMenu', uz: 'QrNfcMenu' },
           tagline: { ru: 'Добро пожаловать', uz: 'Xush kelibsiz' },
           logo: 'assets/brand-logo.png',
           currency: 'сум',
