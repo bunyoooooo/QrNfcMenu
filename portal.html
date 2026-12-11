@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Все страницы сайта — Портал</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img id="brandLogo" class="brand-logo" src="assets/logo.svg" alt="Logo" />
+        <div style="min-width:0;">
+          <h1 id="brandName" class="brand-title">Очаг &amp; Вкус</h1>
+          <div id="brandTag" class="brand-sub">Навигация по всем 4 страницам</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div id="langSwitch"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:24px 16px 48px;">
+    <section class="hero" style="margin-top:0;">
+      <div>
+        <h2>Все 4 страницы ресторана</h2>
+        <p>Выберите нужный раздел для клиента, зала, кассира или администратора.</p>
+      </div>
+    </section>
+
+    <div class="dish-grid" style="grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));">
+      <article class="panel-card" style="margin:0;display:flex;flex-direction:column;gap:10px;">
+        <span class="pill pill-accent" style="align-self:start;">Страница 1</span>
+        <h3 style="margin:0;">🛵 Доставка на дом</h3>
+        <p class="muted" style="margin:0;font-size:0.9rem;flex:1;">Меню для клиентов из дома: корзина, геолокация в 1 клик, телефон и адрес.</p>
+        <a href="delivery.html" class="btn btn-primary">Открыть доставку</a>
+      </article>
+
+      <article class="panel-card" style="margin:0;display:flex;flex-direction:column;gap:10px;">
+        <span class="pill pill-warning" style="align-self:start;">Страница 2 (NFC / QR)</span>
+        <h3 style="margin:0;">🪑 Заказ за столиком</h3>
+        <p class="muted" style="margin:0;font-size:0.9rem;">Меню для гостей в ресторане + кнопка вызова официанта и уведомление о готовности.</p>
+        <div style="display:flex;gap:8px;margin-top:auto;">
+          <select id="portalTableSelect" class="select" style="flex:1;"></select>
+          <button type="button" id="portalOpenTableBtn" class="btn btn-primary">Открыть</button>
+        </div>
+      </article>
+
+      <article class="panel-card" style="margin:0;display:flex;flex-direction:column;gap:10px;">
+        <span class="pill pill-info" style="align-self:start;">Страница 3</span>
+        <h3 style="margin:0;">🧾 Касса ресторана</h3>
+        <p class="muted" style="margin:0;font-size:0.9rem;flex:1;">Заказы зала и доставки, вызовы официанта, передача на кухню и отметка «Готов».</p>
+        <a href="cashier.html" class="btn btn-primary">Открыть кассу</a>
+      </article>
+
+      <article class="panel-card" style="margin:0;display:flex;flex-direction:column;gap:10px;">
+        <span class="pill pill-success" style="align-self:start;">Страница 4</span>
+        <h3 style="margin:0;">⚙️ Админ-панель</h3>
+        <p class="muted" style="margin:0;font-size:0.9rem;flex:1;">Управление меню, ценами, логотипом, QR/NFC, паролем и Telegram-ботом руководителя. Пароль по умолчанию: <code>admin1234</code>.</p>
+        <a href="admin.html" class="btn btn-primary">Открыть админку</a>
+      </article>
+    </div>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    (async function () {
+      const db = await Store.init();
+      UI.applyThemeAndBrand(db.settings);
+      UI.renderLangSwitcher('langSwitch', function () {
+        UI.applyThemeAndBrand(Store.getDb().settings);
+      });
+      const sel = document.getElementById('portalTableSelect');
+      const count = (db.settings.cashier && db.settings.cashier.tableCount) || 12;
+      for (let i = 1; i <= count; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = 'Столик №' + i;
+        sel.appendChild(opt);
+      }
+      document.getElementById('portalOpenTableBtn').onclick = function () {
+        window.location.href = 'table.html?table=' + encodeURIComponent(sel.value);
+      };
+    })();
+  </script>
+</body>
+</html>

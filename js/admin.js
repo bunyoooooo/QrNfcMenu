@@ -78,6 +78,7 @@
       { id: 'categories', label: I18n.t('tabCategories') },
       { id: 'appearance', label: I18n.t('tabAppearance') },
       { id: 'cashier', label: I18n.t('tabCashier') },
+      { id: 'telegram', label: I18n.t('tabTelegram') },
       { id: 'links', label: I18n.t('tabLinks') },
       { id: 'security', label: I18n.t('tabSecurityAndData') }
     ];
@@ -364,6 +365,7 @@
     const base = window.location.href.replace(/\/[^/]*(\?.*)?$/, '/');
     const count = (db.settings.cashier && db.settings.cashier.tableCount) || 12;
     const mainLinks = [
+      { title: 'Портал (все 4 страницы)', url: base + 'portal.html' },
       { title: '1. Клиент (доставка на дом)', url: base + 'delivery.html' },
       { title: '3. Кассир', url: base + 'cashier.html' },
       { title: '4. Админ-панель', url: base + 'admin.html' }
@@ -535,6 +537,91 @@
     };
   }
 
+  function renderTelegramTab(db, root) {
+    const tg = db.settings.telegram || {};
+    const stats = window.TelegramNotify ? TelegramNotify.getTodayStats(db) : { totalCount: 0, tableCount: 0, deliveryCount: 0, revenue: 0 };
+    const currency = db.settings.currency || 'сум';
+
+    root.innerHTML =
+      '<div class="panel-card">' +
+      '<h3 style="margin-top:0;">📊 Статистика за сегодня</h3>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
+      '<span class="pill pill-accent">Всего заказов сегодня: ' + stats.totalCount + '</span>' +
+      '<span class="pill">Столики: ' + stats.tableCount + '</span>' +
+      '<span class="pill">Доставка: ' + stats.deliveryCount + '</span>' +
+      '<span class="pill pill-success">Выручка: ' + UI.escapeHtml(I18n.formatPrice(stats.revenue, currency)) + '</span>' +
+      '</div></div>' +
+
+      '<div class="panel-card">' +
+      '<h3 style="margin-top:0;">🤖 Telegram-бот для руководителя</h3>' +
+      '<p class="muted" style="font-size:0.9rem;margin-top:0;">Все новые заказы (со списком блюд, адресом и картой), вызовы официанта и статистика за сегодня будут сразу приходить в Telegram руководителя.<br/>' +
+      '1) Создайте бота в <code>@BotFather</code> (<code>/newbot</code>) и скопируйте <strong>Bot Token</strong>.<br/>' +
+      '2) Узнайте свой <strong>Chat ID</strong> в <code>@userinfobot</code> (или ID группы).<br/>' +
+      '3) Вставьте их ниже, нажмите «Сохранить» и «Проверить».</p>' +
+      '<form id="tgForm" class="form-grid" style="max-width:640px;">' +
+      '<div class="field"><label>Статус бота</label><select id="tgEnabled" class="select">' +
+      '<option value="true" ' + (tg.enabled ? 'selected' : '') + '>Включён — отправлять уведомления в Telegram</option>' +
+      '<option value="false" ' + (!tg.enabled ? 'selected' : '') + '>Выключен</option>' +
+      '</select></div>' +
+      '<div class="form-row-2">' +
+      '<div class="field"><label>Bot Token (от @BotFather)</label><input id="tgToken" class="input" type="password" placeholder="123456789:ABCdef..." value="' + UI.escapeHtml(tg.botToken || '') + '" /></div>' +
+      '<div class="field"><label>Chat ID руководителя</label><input id="tgChatId" class="input" placeholder="123456789 или -100..." value="' + UI.escapeHtml(tg.chatId || '') + '" /></div>' +
+      '</div>' +
+      '<div class="form-row-2">' +
+      '<div class="field"><label>Вызов официанта в Telegram</label><select id="tgWaiter" class="select">' +
+      '<option value="true" ' + (tg.sendOnWaiterCall !== false ? 'selected' : '') + '>Отправлять</option>' +
+      '<option value="false" ' + (tg.sendOnWaiterCall === false ? 'selected' : '') + '>Не отправлять</option>' +
+      '</select></div>' +
+      '<div class="field"><label>Смена статуса (Кухня / Готов)</label><select id="tgStatus" class="select">' +
+      '<option value="true" ' + (tg.sendOnStatusChange ? 'selected' : '') + '>Отправлять</option>' +
+      '<option value="false" ' + (!tg.sendOnStatusChange ? 'selected' : '') + '>Только новые заказы</option>' +
+      '</select></div></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
+      '<button type="submit" class="btn btn-primary">Сохранить</button>' +
+      '<button type="button" id="tgTestBtn" class="btn btn-secondary">Проверить (тест)</button>' +
+      '<button type="button" id="tgReportNowBtn" class="btn btn-success">📊 Отправить отчёт за сегодня сейчас</button>' +
+      '</div></form></div>';
+
+    document.getElementById('tgForm').onsubmit = async function (e) {
+      e.preventDefault();
+      const next = Object.assign({}, Store.getDb().settings);
+      next.telegram = {
+        enabled: document.getElementById('tgEnabled').value === 'true',
+        botToken: document.getElementById('tgToken').value.trim(),
+        chatId: document.getElementById('tgChatId').value.trim(),
+        sendOnWaiterCall: document.getElementById('tgWaiter').value === 'true',
+        sendOnStatusChange: document.getElementById('tgStatus').value === 'true'
+      };
+      await Store.saveSection('settings', next);
+      UI.showToast(I18n.t('savedToast'), 'success');
+    };
+
+    document.getElementById('tgTestBtn').onclick = async function () {
+      try {
+        await TelegramNotify.sendTest(
+          document.getElementById('tgToken').value.trim(),
+          document.getElementById('tgChatId').value.trim()
+        );
+        UI.showToast('Тестовое сообщение отправлено в Telegram!', 'success');
+      } catch (err) {
+        UI.showToast('Ошибка Telegram: ' + err.message, 'error');
+      }
+    };
+
+    document.getElementById('tgReportNowBtn').onclick = async function () {
+      try {
+        await TelegramNotify.sendDailyReport(
+          Store.getDb(),
+          document.getElementById('tgToken').value.trim(),
+          document.getElementById('tgChatId').value.trim()
+        );
+        UI.showToast('Отчёт за сегодня отправлен!', 'success');
+      } catch (err) {
+        UI.showToast('Ошибка Telegram: ' + err.message, 'error');
+      }
+    };
+  }
+
   function renderWorkspace() {
     const db = Store.getDb();
     renderHeader();
@@ -545,6 +632,7 @@
     else if (activeTab === 'categories') renderCategoriesTab(db, root);
     else if (activeTab === 'appearance') renderAppearanceTab(db, root);
     else if (activeTab === 'cashier') renderCashierSettingsTab(db, root);
+    else if (activeTab === 'telegram') renderTelegramTab(db, root);
     else if (activeTab === 'links') renderLinksTab(db, root);
     else renderSecurityTab(db, root);
   }

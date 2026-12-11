@@ -26,6 +26,13 @@
       "compactMode": false,
       "showCompleted": true,
       "tableCount": 12
+    },
+    "telegram": {
+      "enabled": false,
+      "botToken": "",
+      "chatId": "",
+      "sendOnWaiterCall": true,
+      "sendOnStatusChange": false
     }
   },
   "categories": [
@@ -194,5 +201,6 @@
       "image": "assets/dishes/cheesecake.svg"
     }
   ],
-  "orders": {}
+  "orders": {},
+  "waiterCalls": {}
 }

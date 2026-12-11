@@ -15,6 +15,11 @@
     document.getElementById('modeBadge').textContent = tableNumber
       ? I18n.t('tableBadge', { num: tableNumber })
       : I18n.t('pickTableLabel');
+    const waiterBtn = document.getElementById('callWaiterBtn');
+    if (waiterBtn) {
+      waiterBtn.textContent = '🔔 ' + I18n.t('callWaiterBtn');
+      waiterBtn.classList.toggle('hidden', !(tableNumber > 0));
+    }
     document.getElementById('heroTitle').textContent = I18n.t('tableHeroTitle');
     document.getElementById('heroDesc').textContent = I18n.t('tableHeroDesc');
     document.getElementById('modalTitle').textContent = I18n.t('confirmOrderTitle');
@@ -190,6 +195,22 @@
         window.location.search = '?table=' + encodeURIComponent(val);
       }
     });
+    const waiterBtn = document.getElementById('callWaiterBtn');
+    if (waiterBtn) {
+      waiterBtn.addEventListener('click', async function () {
+        if (!tableNumber) return;
+        waiterBtn.disabled = true;
+        try {
+          await Store.callWaiter(tableNumber);
+          UI.playChime('new');
+          UI.showToast(I18n.t('waiterCalledToast', { num: tableNumber }), 'success');
+        } catch (err) {
+          UI.showToast(String(err.message || err), 'error');
+        } finally {
+          setTimeout(function () { waiterBtn.disabled = false; }, 10000);
+        }
+      });
+    }
     document.getElementById('mobileCartBar').addEventListener('click', openCheckoutModal);
     document.getElementById('closeModalBtn').addEventListener('click', closeCheckoutModal);
     document.getElementById('checkoutForm').addEventListener('submit', handleOrderSubmit);

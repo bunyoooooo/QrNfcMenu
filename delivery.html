@@ -63,32 +63,36 @@
       <div id="checkoutReviewList" style="margin-bottom:16px;"></div>
 
       <form id="checkoutForm" class="form-grid">
-        <div class="form-row-2">
-          <div class="field">
-            <label id="lblPhone" for="custPhone">Номер телефона *</label>
-            <input id="custPhone" class="input" type="tel" required placeholder="+998 90 123 45 67" />
+        <div class="field" style="background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <label id="lblGeoTitle" style="margin:0;color:var(--text);">Где вы находитесь? (1 нажатие)</label>
+            <button type="button" id="detectGeoBtn" class="btn btn-primary btn-sm">📍 Определить моё местоположение (GPS)</button>
           </div>
-          <div class="field">
-            <label id="lblAddress" for="custAddress">Адрес доставки *</label>
-            <input id="custAddress" class="input" type="text" required placeholder="ул. Амира Темура, д. 15" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label id="lblComment" for="custComment">Комментарий</label>
-          <input id="custComment" class="input" type="text" placeholder="Домофон, этаж..." />
-        </div>
-
-        <div class="field">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <label id="lblGeoTitle" style="margin:0;">Геолокация на карте</label>
-            <button type="button" id="detectGeoBtn" class="btn btn-secondary btn-sm">📍 Определить мою геолокацию (GPS)</button>
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <input id="geoSearchInput" class="input" type="text" placeholder="Поиск улицы или ориентира..." />
+            <button type="button" id="geoSearchBtn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">Найти</button>
           </div>
           <div id="deliveryMap" class="map-box"></div>
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
             <small id="geoHintText" class="muted"></small>
             <span id="geoCoordsStatus" class="muted" style="font-size:0.82rem;"></span>
           </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label id="lblPhone" for="custPhone">Номер телефона *</label>
+            <input id="custPhone" class="input" type="tel" required placeholder="+998 90 123 45 67" />
+          </div>
+          <div class="field">
+            <label id="lblAddress" for="custAddress">Адрес доставки (или точка на карте) *</label>
+            <input id="custAddress" class="input" type="text" placeholder="ул. Амира Темура, д. 15" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="lblComment" for="custComment">Комментарий</label>
+          <input id="custComment" class="input" type="text" placeholder="Домофон, этаж..." />
         </div>
 
         <button type="submit" id="submitOrderBtn" class="btn btn-primary" style="width:100%;padding:13px;">
@@ -98,8 +102,19 @@
     </div>
   </div>
 
+  <footer class="container" style="padding:18px 16px 88px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:0.84rem;">
+    <span class="muted">Разделы сайта:</span>
+    <nav style="display:flex;flex-wrap:wrap;gap:12px;">
+      <a href="portal.html" style="color:var(--accent);font-weight:600;text-decoration:none;">Все ссылки (Портал)</a>
+      <a href="table.html" style="color:var(--text-muted);text-decoration:none;">Заказ за столиком</a>
+      <a href="cashier.html" style="color:var(--text-muted);text-decoration:none;">Касса</a>
+      <a href="admin.html" style="color:var(--text-muted);text-decoration:none;">Админ-панель</a>
+    </nav>
+  </footer>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/i18n.js"></script>
+  <script src="js/telegram.js"></script>
   <script src="js/store.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/menu-common.js"></script>

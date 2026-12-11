@@ -134,6 +134,9 @@
     } else if (!out.orders || typeof out.orders !== 'object') {
       out.orders = {};
     }
+    if (!out.waiterCalls || typeof out.waiterCalls !== 'object') {
+      out.waiterCalls = {};
+    }
     return out;
   }
 
@@ -316,6 +319,78 @@
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
   }
 
+  function getWaiterCallsList() {
+    const map = (db && db.waiterCalls) || {};
+    return Object.keys(map)
+      .map(function (id) { return map[id]; })
+      .filter(function (c) { return c && c.status !== 'done'; })
+      .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+  }
+
+  async function callWaiter(tableNumber) {
+    const now = Date.now();
+    const call = {
+      id: 'waiter_' + now + '_' + Math.floor(Math.random() * 1000),
+      tableNumber: Number(tableNumber),
+      status: 'waiting',
+      createdAt: now
+    };
+    const nextDb = getDb();
+    nextDb.waiterCalls[call.id] = call;
+
+    if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
+      await fetch(syncConfig.syncUrl + '/restaurant/waiterCalls/' + encodeURIComponent(call.id) + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(call)
+      });
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else if (syncConfig.syncProvider === 'gas' && syncConfig.syncUrl) {
+      await postGas('callWaiter', call);
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else {
+      saveLocal(nextDb);
+    }
+
+    if (global.TelegramNotify) {
+      global.TelegramNotify.notifyWaiterCall(call.tableNumber, nextDb);
+    }
+    return call;
+  }
+
+  async function dismissWaiterCall(callId) {
+    const nextDb = getDb();
+    if (!nextDb.waiterCalls[callId]) return;
+    nextDb.waiterCalls[callId].status = 'done';
+    nextDb.waiterCalls[callId].updatedAt = Date.now();
+
+    if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
+      await fetch(syncConfig.syncUrl + '/restaurant/waiterCalls/' + encodeURIComponent(callId) + '.json', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'done', updatedAt: Date.now() })
+      });
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      return;
+    }
+
+    if (syncConfig.syncProvider === 'gas' && syncConfig.syncUrl) {
+      await postGas('dismissWaiterCall', { callId: callId });
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      return;
+    }
+
+    saveLocal(nextDb);
+  }
+
   async function placeOrder(orderInput) {
     const now = Date.now();
     const shortNum = String(now).slice(-4) + String(Math.floor(10 + Math.random() * 89));
@@ -352,6 +427,7 @@
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
+      if (global.TelegramNotify) global.TelegramNotify.notifyNewOrder(order, nextDb);
       return order;
     }
 
@@ -360,10 +436,12 @@
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
+      if (global.TelegramNotify) global.TelegramNotify.notifyNewOrder(order, nextDb);
       return order;
     }
 
     saveLocal(nextDb);
+    if (global.TelegramNotify) global.TelegramNotify.notifyNewOrder(order, nextDb);
     return order;
   }
 
@@ -383,6 +461,7 @@
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
+      if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
       return;
     }
 
@@ -391,10 +470,12 @@
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
+      if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
       return;
     }
 
     saveLocal(nextDb);
+    if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
   }
 
   async function saveSection(section, value) {
@@ -494,6 +575,9 @@
     getSyncInfo,
     subscribe,
     getOrdersList,
+    getWaiterCallsList,
+    callWaiter,
+    dismissWaiterCall,
     placeOrder,
     updateOrderStatus,
     saveSection,

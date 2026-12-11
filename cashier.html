@@ -21,13 +21,17 @@
       </div>
       <div class="topbar-actions">
         <span id="syncBadge" class="pill"></span>
+        <button type="button" id="tgReportBtn" class="btn btn-secondary btn-sm hidden">📊 Отчёт в Telegram</button>
         <button type="button" id="soundToggleBtn" class="btn btn-secondary btn-sm"></button>
+        <a href="portal.html" class="btn btn-secondary btn-sm">Ссылки</a>
         <div id="langSwitch"></div>
       </div>
     </div>
   </header>
 
   <main class="container">
+    <div id="cashierStatsBar" class="no-print" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;"></div>
+    <div id="waiterCallsWrap" class="hidden no-print" style="margin-top:12px;"></div>
     <div id="cashierFilters" class="admin-tabs no-print"></div>
     <div id="cashierGrid" class="cashier-grid"></div>
   </main>
@@ -46,6 +50,7 @@
   </div>
 
   <script src="js/i18n.js"></script>
+  <script src="js/telegram.js"></script>
   <script src="js/store.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/cashier.js"></script>

@@ -28,7 +28,7 @@ function doPost(e) {
     var body = JSON.parse(e.postData.contents);
     var action = body.action;
     var payload = body.payload;
-    var db = getDb_() || { settings: {}, categories: [], dishes: [], orders: {} };
+    var db = getDb_() || { settings: {}, categories: [], dishes: [], orders: {}, waiterCalls: {} };
 
     if (action === 'saveDb') {
       db = payload;
@@ -40,6 +40,14 @@ function doPost(e) {
       if (db.orders && db.orders[payload.orderId]) {
         db.orders[payload.orderId].status = payload.status;
         db.orders[payload.orderId].updatedAt = payload.updatedAt;
+      }
+    } else if (action === 'callWaiter') {
+      db.waiterCalls = db.waiterCalls || {};
+      db.waiterCalls[payload.id] = payload;
+    } else if (action === 'dismissWaiterCall') {
+      if (db.waiterCalls && db.waiterCalls[payload.callId]) {
+        db.waiterCalls[payload.callId].status = 'done';
+        db.waiterCalls[payload.callId].updatedAt = Date.now();
       }
     }
     saveDb_(db);

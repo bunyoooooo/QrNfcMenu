@@ -37,9 +37,40 @@
     document.getElementById('custComment').placeholder = I18n.t('commentPlaceholder');
     document.getElementById('lblGeoTitle').textContent = I18n.t('geoSectionTitle');
     document.getElementById('detectGeoBtn').textContent = '📍 ' + I18n.t('detectGeoBtn');
+    document.getElementById('geoSearchInput').placeholder = I18n.t('geoSearchPlaceholder');
+    document.getElementById('geoSearchBtn').textContent = I18n.t('geoSearchBtn');
     document.getElementById('geoHintText').textContent = I18n.t('geoHint');
     document.getElementById('submitOrderBtn').textContent = I18n.t('submitOrderBtn');
     updateGeoStatusText();
+  }
+
+  async function searchAddressOnMap() {
+    const inp = document.getElementById('geoSearchInput');
+    const q = (inp.value || '').trim();
+    if (!q) return;
+    const btn = document.getElementById('geoSearchBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch(
+        'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q),
+        { headers: { 'Accept-Language': I18n.getLang() } }
+      );
+      const list = await res.json();
+      if (Array.isArray(list) && list.length > 0) {
+        const hit = list[0];
+        setGeoPoint(Number(hit.lat), Number(hit.lon), true);
+        const addrInput = document.getElementById('custAddress');
+        if (addrInput && !addrInput.value.trim()) {
+          addrInput.value = hit.display_name;
+        }
+      } else {
+        UI.showToast(I18n.t('geoNotFound'), 'error');
+      }
+    } catch (_) {
+      UI.showToast(I18n.t('geoNotFound'), 'error');
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   function updateGeoStatusText() {
@@ -158,11 +189,14 @@
       return;
     }
     const phone = document.getElementById('custPhone').value.trim();
-    const address = document.getElementById('custAddress').value.trim();
+    let address = document.getElementById('custAddress').value.trim();
     const note = document.getElementById('custComment').value.trim();
     if (!phone) {
       UI.showToast(I18n.t('errPhoneRequired'), 'error');
       return;
+    }
+    if (!address && selectedGeo) {
+      address = 'GPS: ' + selectedGeo.lat.toFixed(5) + ', ' + selectedGeo.lng.toFixed(5);
     }
     if (!address) {
       UI.showToast(I18n.t('errAddressRequired'), 'error');
@@ -262,6 +296,13 @@
     document.getElementById('mobileCartBar').addEventListener('click', openCheckoutModal);
     document.getElementById('closeModalBtn').addEventListener('click', closeCheckoutModal);
     document.getElementById('detectGeoBtn').addEventListener('click', detectGps);
+    document.getElementById('geoSearchBtn').addEventListener('click', searchAddressOnMap);
+    document.getElementById('geoSearchInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchAddressOnMap();
+      }
+    });
     document.getElementById('checkoutForm').addEventListener('submit', handleOrderSubmit);
 
     Store.subscribe(function () {

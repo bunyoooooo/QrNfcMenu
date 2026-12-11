@@ -2,6 +2,7 @@
   let activeTab = 'active'; // active | table | delivery | completed
   let soundEnabled = true;
   let knownOrderIds = new Set();
+  let knownWaiterIds = new Set();
   let initialLoaded = false;
 
   function renderSyncBadge() {
@@ -95,8 +96,29 @@
     renderSoundButton();
 
     const orders = Store.getOrdersList();
+    const waiterCalls = Store.getWaiterCallsList ? Store.getWaiterCallsList() : [];
+
+    // Stats & Telegram report button
+    const statsBar = document.getElementById('cashierStatsBar');
+    if (statsBar && window.TelegramNotify) {
+      const stats = TelegramNotify.getTodayStats(db);
+      statsBar.innerHTML =
+        '<span class="pill">' + UI.escapeHtml(I18n.t('todayStatsLabel', {
+          n: stats.totalCount,
+          sum: I18n.formatPrice(stats.revenue, db.settings.currency || 'сум')
+        })) + '</span>';
+    }
+    const tgBtn = document.getElementById('tgReportBtn');
+    const tgCfg = db.settings && db.settings.telegram;
+    if (tgBtn) {
+      const tgReady = Boolean(tgCfg && tgCfg.enabled && tgCfg.botToken && tgCfg.chatId);
+      tgBtn.classList.toggle('hidden', !tgReady);
+      tgBtn.textContent = '📊 ' + I18n.t('sendTgReportBtn');
+    }
+
     if (!initialLoaded) {
       orders.forEach(function (o) { knownOrderIds.add(o.id); });
+      waiterCalls.forEach(function (c) { knownWaiterIds.add(c.id); });
       initialLoaded = true;
     } else {
       orders.forEach(function (o) {
@@ -106,6 +128,38 @@
           UI.showToast(I18n.t('newOrderToast', { id: o.shortCode }), 'success');
         }
       });
+      waiterCalls.forEach(function (c) {
+        if (!knownWaiterIds.has(c.id)) {
+          knownWaiterIds.add(c.id);
+          if (soundEnabled) UI.playChime('ready');
+          UI.showToast(I18n.t('waiterAlertTitle', { num: c.tableNumber }), 'error');
+        }
+      });
+    }
+
+    // Waiter calls banner
+    const waiterWrap = document.getElementById('waiterCallsWrap');
+    if (waiterWrap) {
+      if (!waiterCalls.length) {
+        waiterWrap.classList.add('hidden');
+        waiterWrap.innerHTML = '';
+      } else {
+        waiterWrap.classList.remove('hidden');
+        waiterWrap.innerHTML = waiterCalls.map(function (c) {
+          return (
+            '<div class="panel-card" style="margin-bottom:8px;padding:12px 16px;border-left:5px solid var(--warning);background:var(--warning-soft);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
+            '<div><strong>🔔 ' + UI.escapeHtml(I18n.t('waiterAlertTitle', { num: c.tableNumber })) + '</strong> <span class="muted">· ' + UI.escapeHtml(UI.formatTime(c.createdAt)) + '</span></div>' +
+            '<button type="button" class="btn btn-warning btn-sm" data-wdismiss="' + UI.escapeHtml(c.id) + '">' + UI.escapeHtml(I18n.t('waiterDismissBtn')) + '</button>' +
+            '</div>'
+          );
+        }).join('');
+        waiterWrap.querySelectorAll('[data-wdismiss]').forEach(function (btn) {
+          btn.onclick = async function () {
+            btn.disabled = true;
+            await Store.dismissWaiterCall(btn.getAttribute('data-wdismiss'));
+          };
+        });
+      }
     }
 
     renderFilters(orders, cashierCfg.showCompleted !== false);
@@ -224,6 +278,20 @@
       soundEnabled = !soundEnabled;
       renderSoundButton();
     });
+    const tgBtn = document.getElementById('tgReportBtn');
+    if (tgBtn) {
+      tgBtn.addEventListener('click', async function () {
+        tgBtn.disabled = true;
+        try {
+          await TelegramNotify.sendDailyReport(Store.getDb());
+          UI.showToast(I18n.t('savedToast'), 'success');
+        } catch (err) {
+          UI.showToast(String(err.message || err), 'error');
+        } finally {
+          tgBtn.disabled = false;
+        }
+      });
+    }
     document.getElementById('closeTicketBtn').addEventListener('click', function () {
       document.getElementById('printTicketModal').classList.add('hidden');
     });
