@@ -284,6 +284,60 @@
       '</div>';
   }
 
+  function initSecretPortalGesture() {
+    let saladClicks = 0;
+    let logoClicks = 0;
+    let resetTimer = null;
+
+    function resetGesture() {
+      saladClicks = 0;
+      logoClicks = 0;
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+    }
+
+    function bumpTimer() {
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(resetGesture, 12000);
+    }
+
+    const catBar = document.getElementById('catBar');
+    if (catBar) {
+      catBar.addEventListener('click', function (e) {
+        const chip = e.target.closest('.cat-chip');
+        if (!chip) return;
+        const catId = chip.getAttribute('data-cat') || '';
+        const text = (chip.textContent || '').toLowerCase();
+        const isSalads = catId === 'salads' || text.indexOf('салат') >= 0 || text.indexOf('salat') >= 0;
+        if (isSalads) {
+          saladClicks = Math.min(2, saladClicks + 1);
+          logoClicks = 0;
+          bumpTimer();
+        } else {
+          resetGesture();
+        }
+      });
+    }
+
+    const logo = document.getElementById('brandLogo');
+    if (logo) {
+      logo.addEventListener('click', function () {
+        if (saladClicks >= 2) {
+          logoClicks++;
+          bumpTimer();
+          if (logoClicks >= 2) {
+            resetGesture();
+            window.location.href = 'portal.html';
+          }
+        } else {
+          resetGesture();
+        }
+      });
+    }
+  }
+
   async function boot() {
     await Store.init();
     UI.renderLangSwitcher('langSwitch', function () {
@@ -292,6 +346,7 @@
     });
     translateStaticTexts();
     menu.renderAll();
+    initSecretPortalGesture();
 
     document.getElementById('mobileCartBar').addEventListener('click', openCheckoutModal);
     document.getElementById('closeModalBtn').addEventListener('click', closeCheckoutModal);
