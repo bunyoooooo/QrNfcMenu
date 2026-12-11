@@ -1,27 +1,29 @@
 :root {
-  --bg: #FAF7F2;
+  --bg: #F5F7F5;
   --surface: #FFFFFF;
-  --surface-alt: #F3ECE3;
-  --text: #1E1B18;
-  --text-muted: #6B6259;
-  --border: rgba(30, 27, 24, 0.10);
-  --accent: #C85A32;
+  --surface-alt: #EAF0EC;
+  --text: #162B1F;
+  --text-muted: #5A6F62;
+  --border: rgba(30, 58, 42, 0.08);
+  --accent: #1E3A2A;
   --accent-contrast: #FFFFFF;
-  --accent-soft: rgba(200, 90, 50, 0.12);
+  --accent-soft: rgba(30, 58, 42, 0.09);
+  --amber: #E89D3C;
+  --amber-soft: rgba(232, 157, 60, 0.16);
   --success: #237A57;
   --success-soft: rgba(35, 122, 87, 0.12);
-  --warning: #D97706;
-  --warning-soft: rgba(217, 119, 6, 0.14);
+  --warning: #E89D3C;
+  --warning-soft: rgba(232, 157, 60, 0.16);
   --danger: #DC2626;
   --danger-soft: rgba(220, 38, 38, 0.12);
-  --info: #2563EB;
-  --info-soft: rgba(37, 99, 235, 0.12);
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow: 0 8px 24px rgba(30, 27, 24, 0.06);
-  --shadow-lg: 0 18px 48px rgba(30, 27, 24, 0.14);
+  --info: #1E3A2A;
+  --info-soft: rgba(30, 58, 42, 0.10);
+  --radius: 24px;
+  --radius-sm: 14px;
+  --shadow: 0 10px 30px rgba(22, 43, 31, 0.06), 0 2px 8px rgba(22, 43, 31, 0.03);
+  --shadow-lg: 0 22px 54px rgba(22, 43, 31, 0.14);
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-serif: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 [data-theme="dark"] {
@@ -107,13 +109,19 @@ button {
 }
 
 .brand-logo {
-  width: 44px;
   height: 44px;
+  width: auto;
+  max-width: 200px;
   border-radius: 12px;
-  object-fit: cover;
+  object-fit: contain;
   flex-shrink: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brand-logo:active {
+  transform: scale(0.96);
 }
 
 .brand-title {
@@ -180,9 +188,13 @@ button {
 }
 
 .pill-accent {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--amber-soft);
+  color: #9A5F12;
   border-color: transparent;
+}
+
+[data-theme="dark"] .pill-accent {
+  color: var(--amber);
 }
 
 .pill-success {
@@ -217,14 +229,14 @@ button {
   gap: 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  padding: 10px 16px;
+  padding: 11px 18px;
   font-weight: 600;
   font-size: 0.92rem;
-  transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease;
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .btn:disabled {
@@ -235,10 +247,12 @@ button {
 .btn-primary {
   background: var(--accent);
   color: var(--accent-contrast);
+  box-shadow: 0 4px 12px rgba(30, 58, 42, 0.18);
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(0.94);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 18px rgba(30, 58, 42, 0.24);
 }
 
 .btn-secondary {
@@ -257,8 +271,9 @@ button {
 }
 
 .btn-warning {
-  background: var(--warning);
-  color: #fff;
+  background: var(--amber);
+  color: #162B1F;
+  box-shadow: 0 4px 12px rgba(232, 157, 60, 0.25);
 }
 
 .btn-danger {
@@ -394,7 +409,12 @@ button {
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  transition: transform 0.15s ease;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+}
+
+.dish-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
 }
 
 .dish-card.unavailable {
@@ -473,8 +493,8 @@ button {
   align-items: center;
   gap: 6px;
   background: var(--surface-alt);
-  padding: 3px;
-  border-radius: 10px;
+  padding: 4px;
+  border-radius: 14px;
   border: 1px solid var(--border);
 }
 

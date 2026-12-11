@@ -3,17 +3,17 @@
   "updatedAt": 1765360000000,
   "settings": {
     "restaurantName": {
-      "ru": "Очаг & Вкус",
-      "uz": "O'choq & Ta'm"
+      "ru": "qr-menu",
+      "uz": "qr-menu"
     },
     "tagline": {
-      "ru": "Восточная и авторская кухня на открытом огне",
-      "uz": "Ochiq olovda tayyorlangan milliy va mualliflik taomlari"
+      "ru": "restaurant os · all-in-one",
+      "uz": "restaurant os · all-in-one"
     },
-    "logo": "assets/logo.svg",
+    "logo": "assets/brand-logo.png",
     "currency": "сум",
     "theme": "warm",
-    "accentColor": "#C85A32",
+    "accentColor": "#1E3A2A",
     "deliveryFee": 15000,
     "freeDeliveryFrom": 150000,
     "adminPasswordHash": "ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270",

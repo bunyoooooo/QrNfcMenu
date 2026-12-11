@@ -1,5 +1,5 @@
 (function (global) {
-  const DB_LOCAL_KEY = 'rest_db_v1';
+  const DB_LOCAL_KEY = 'rest_db_v2';
   const SYNC_OVERRIDE_KEY = 'rest_sync_override_v1';
   const CHANNEL_NAME = 'rest_sync_channel_v1';
 
@@ -165,10 +165,10 @@
         settings: {
           restaurantName: { ru: 'Ресторан', uz: 'Restoran' },
           tagline: { ru: 'Добро пожаловать', uz: 'Xush kelibsiz' },
-          logo: 'assets/logo.svg',
+          logo: 'assets/brand-logo.png',
           currency: 'сум',
           theme: 'warm',
-          accentColor: '#C85A32',
+          accentColor: '#1E3A2A',
           deliveryFee: 15000,
           freeDeliveryFrom: 150000,
           adminPasswordHash: sha256('admin1234')

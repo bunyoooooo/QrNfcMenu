@@ -18,10 +18,19 @@
     }
     const logoEl = document.getElementById('brandLogo');
     if (logoEl && settings.logo) logoEl.src = settings.logo;
+    const isLockup = settings.logo && settings.logo.indexOf('brand-logo.png') >= 0;
     const nameEl = document.getElementById('brandName');
-    if (nameEl) nameEl.textContent = I18n.loc(settings.restaurantName);
+    if (nameEl) {
+      nameEl.textContent = I18n.loc(settings.restaurantName);
+      if (nameEl.classList.contains('brand-title')) {
+        nameEl.classList.toggle('hidden', isLockup);
+      }
+    }
     const tagEl = document.getElementById('brandTag');
-    if (tagEl) tagEl.textContent = I18n.loc(settings.tagline);
+    if (tagEl) {
+      tagEl.textContent = I18n.loc(settings.tagline);
+      tagEl.classList.toggle('hidden', isLockup);
+    }
   }
 
   function hexToRgba(hex, alpha) {
