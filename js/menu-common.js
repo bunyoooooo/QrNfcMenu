@@ -332,6 +332,9 @@
 
     function renderAll() {
       const db = Store.getDb();
+      if (activeCat !== 'all' && !db.categories.some(function (c) { return c.id === activeCat; })) {
+        activeCat = 'all';
+      }
       UI.applyThemeAndBrand(db.settings);
       bindSearch();
       renderCategories(db);

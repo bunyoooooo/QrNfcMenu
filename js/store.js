@@ -83,6 +83,9 @@
   let listeners = [];
   let lastSnapshot = '';
   let pollTimer = null;
+  let eventSource = null;
+  let liveStreamActive = false;
+  let sseReconnectTimer = null;
   let channel = null;
 
   try {
@@ -185,6 +188,17 @@
     try {
       fileCfg = await fetchJsonNoCache('data/config.json');
     } catch (_) {}
+
+    // Allow passing ?sync=https://...firebaseio.com in link for instant multi-device pairing
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const syncParam = (params.get('sync') || '').trim();
+      if (syncParam && /^https:\/\/.+\.firebaseio\.com/i.test(syncParam)) {
+        const cleanParam = syncParam.replace(/\/+$/, '');
+        localStorage.setItem(SYNC_OVERRIDE_KEY, JSON.stringify({ syncProvider: 'firebase', syncUrl: cleanParam }));
+      }
+    } catch (_) {}
+
     let override = null;
     try {
       const raw = localStorage.getItem(SYNC_OVERRIDE_KEY);
@@ -200,6 +214,16 @@
     }
   }
 
+  async function firebaseWrite(subPath, method, payload) {
+    const res = await fetch(syncConfig.syncUrl + subPath, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Firebase write failed: ' + res.status);
+    return res.json();
+  }
+
   async function pullFromCloud() {
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
       const res = await fetch(syncConfig.syncUrl + '/restaurant.json?_t=' + Date.now(), { cache: 'no-store' });
@@ -207,11 +231,7 @@
       const data = await res.json();
       if (!data || !data.settings) {
         const seed = await loadSeedDb();
-        await fetch(syncConfig.syncUrl + '/restaurant.json', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(seed)
-        });
+        await firebaseWrite('/restaurant.json', 'PUT', seed);
         return seed;
       }
       return normalizeDb(data);
@@ -252,6 +272,136 @@
     notify();
   }
 
+  function applyFirebaseEvent(path, data, isPatch) {
+    const cleanPath = String(path || '/').replace(/^\/+|\/+$/g, '');
+    if (!cleanPath) {
+      if (data === null) return false;
+      if (isPatch && data && typeof data === 'object') {
+        const base = db ? getDb() : normalizeDb({});
+        Object.keys(data).forEach(function (k) {
+          base[k] = data[k];
+        });
+        db = normalizeDb(base);
+      } else {
+        db = normalizeDb(data);
+      }
+      return true;
+    }
+
+    const parts = cleanPath.split('/').map(decodeURIComponent);
+    const root = db ? getDb() : normalizeDb({});
+    let cur = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const key = parts[i];
+      if (cur[key] == null || typeof cur[key] !== 'object') {
+        cur[key] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      }
+      cur = cur[key];
+    }
+    const lastKey = parts[parts.length - 1];
+    if (data === null) {
+      if (Array.isArray(cur)) {
+        const idx = Number(lastKey);
+        if (!Number.isNaN(idx)) cur.splice(idx, 1);
+      } else {
+        delete cur[lastKey];
+      }
+    } else if (isPatch && cur[lastKey] && typeof cur[lastKey] === 'object' && typeof data === 'object' && !Array.isArray(data)) {
+      Object.keys(data).forEach(function (k) {
+        cur[lastKey][k] = data[k];
+      });
+    } else {
+      cur[lastKey] = data;
+    }
+    db = normalizeDb(root);
+    return true;
+  }
+
+  function stopRealtime() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (sseReconnectTimer) {
+      clearTimeout(sseReconnectTimer);
+      sseReconnectTimer = null;
+    }
+    if (eventSource) {
+      try { eventSource.close(); } catch (_) {}
+      eventSource = null;
+    }
+    liveStreamActive = false;
+  }
+
+  async function refreshFromCloudNow() {
+    if (syncConfig.syncProvider === 'none' || !syncConfig.syncUrl) return;
+    try {
+      const fresh = await pullFromCloud();
+      if (!fresh) return;
+      const str = JSON.stringify(fresh);
+      if (str !== lastSnapshot) {
+        db = fresh;
+        lastSnapshot = str;
+        notify();
+      }
+    } catch (_) {}
+  }
+
+  function startFirebaseStream() {
+    if (typeof EventSource === 'undefined') return false;
+    if (syncConfig.syncProvider !== 'firebase' || !syncConfig.syncUrl) return false;
+    try {
+      if (eventSource) eventSource.close();
+      eventSource = new EventSource(syncConfig.syncUrl + '/restaurant.json');
+
+      eventSource.onopen = function () {
+        liveStreamActive = true;
+        notify();
+      };
+
+      function handleSse(isPatch) {
+        return function (ev) {
+          if (!ev || !ev.data || ev.data === 'null') return;
+          try {
+            const msg = JSON.parse(ev.data);
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.path === '/' && msg.data === null) {
+              refreshFromCloudNow();
+              return;
+            }
+            const changed = applyFirebaseEvent(msg.path, msg.data, isPatch);
+            if (changed) {
+              const str = JSON.stringify(db);
+              if (str !== lastSnapshot) {
+                lastSnapshot = str;
+                notify();
+              }
+            }
+          } catch (_) {}
+        };
+      }
+
+      eventSource.addEventListener('put', handleSse(false));
+      eventSource.addEventListener('patch', handleSse(true));
+      eventSource.onerror = function () {
+        const wasLive = liveStreamActive;
+        liveStreamActive = false;
+        if (wasLive) notify();
+        if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+          if (!sseReconnectTimer) {
+            sseReconnectTimer = setTimeout(function () {
+              sseReconnectTimer = null;
+              startFirebaseStream();
+            }, 4000);
+          }
+        }
+      };
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function init() {
     await loadConfig();
     if (syncConfig.syncProvider !== 'none' && syncConfig.syncUrl) {
@@ -281,28 +431,33 @@
   }
 
   function startPolling() {
-    if (pollTimer) clearInterval(pollTimer);
+    stopRealtime();
     if (syncConfig.syncProvider === 'none' || !syncConfig.syncUrl) return;
-    pollTimer = setInterval(async function () {
-      try {
-        const fresh = await pullFromCloud();
-        if (!fresh) return;
-        const str = JSON.stringify(fresh);
-        if (str !== lastSnapshot) {
-          db = fresh;
-          lastSnapshot = str;
-          notify();
-        }
-      } catch (_) {}
-    }, 2500);
+    const usingStream = startFirebaseStream();
+    const intervalMs = usingStream ? 12000 : 2500;
+    pollTimer = setInterval(refreshFromCloudNow, intervalMs);
   }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && syncConfig.syncProvider !== 'none' && syncConfig.syncUrl) {
+      refreshFromCloudNow();
+    }
+  });
+  window.addEventListener('online', function () {
+    if (syncConfig.syncProvider !== 'none' && syncConfig.syncUrl) {
+      refreshFromCloudNow();
+      if (syncConfig.syncProvider === 'firebase' && !liveStreamActive) {
+        startFirebaseStream();
+      }
+    }
+  });
 
   function getDb() {
     return JSON.parse(JSON.stringify(db || normalizeDb({})));
   }
 
   function getSyncInfo() {
-    return Object.assign({}, syncConfig);
+    return Object.assign({}, syncConfig, { live: liveStreamActive });
   }
 
   function subscribe(fn) {
@@ -339,11 +494,7 @@
     nextDb.waiterCalls[call.id] = call;
 
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
-      await fetch(syncConfig.syncUrl + '/restaurant/waiterCalls/' + encodeURIComponent(call.id) + '.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(call)
-      });
+      await firebaseWrite('/restaurant/waiterCalls/' + encodeURIComponent(call.id) + '.json', 'PUT', call);
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
@@ -369,11 +520,7 @@
     nextDb.waiterCalls[callId].updatedAt = Date.now();
 
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
-      await fetch(syncConfig.syncUrl + '/restaurant/waiterCalls/' + encodeURIComponent(callId) + '.json', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'done', updatedAt: Date.now() })
-      });
+      await firebaseWrite('/restaurant/waiterCalls/' + encodeURIComponent(callId) + '.json', 'PATCH', { status: 'done', updatedAt: Date.now() });
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
@@ -404,6 +551,42 @@
 
     // Deduct stock locally and persist
     const nextDb = getDb();
+    if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
+      // Fetch freshest dishes right before stock deduction to prevent concurrent order overwrites
+      try {
+        const freshDishesRes = await fetch(syncConfig.syncUrl + '/restaurant/dishes.json?_t=' + Date.now(), { cache: 'no-store' });
+        if (freshDishesRes.ok) {
+          const freshDishes = await freshDishesRes.json();
+          if (Array.isArray(freshDishes)) nextDb.dishes = freshDishes;
+        }
+      } catch (_) {}
+
+      const changedIndices = [];
+      order.items.forEach(function (item) {
+        const idx = nextDb.dishes.findIndex(function (d) { return d && d.id === item.dishId; });
+        if (idx >= 0) {
+          const dish = nextDb.dishes[idx];
+          if (typeof dish.stock === 'number') {
+            dish.stock = Math.max(0, dish.stock - item.qty);
+            if (dish.stock === 0) dish.available = false;
+            if (changedIndices.indexOf(idx) < 0) changedIndices.push(idx);
+          }
+        }
+      });
+      nextDb.orders[order.id] = order;
+
+      await firebaseWrite('/restaurant/orders/' + encodeURIComponent(order.id) + '.json', 'PUT', order);
+      await Promise.all(changedIndices.map(function (idx) {
+        const dish = nextDb.dishes[idx];
+        return firebaseWrite('/restaurant/dishes/' + idx + '.json', 'PATCH', { stock: dish.stock, available: dish.available });
+      }));
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      if (global.TelegramNotify) global.TelegramNotify.notifyNewOrder(order, nextDb);
+      return order;
+    }
+
     order.items.forEach(function (item) {
       const dish = nextDb.dishes.find(function (d) { return d.id === item.dishId; });
       if (dish && typeof dish.stock === 'number') {
@@ -412,24 +595,6 @@
       }
     });
     nextDb.orders[order.id] = order;
-
-    if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
-      await fetch(syncConfig.syncUrl + '/restaurant/orders/' + encodeURIComponent(order.id) + '.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(order)
-      });
-      await fetch(syncConfig.syncUrl + '/restaurant/dishes.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextDb.dishes)
-      });
-      db = nextDb;
-      lastSnapshot = JSON.stringify(db);
-      notify();
-      if (global.TelegramNotify) global.TelegramNotify.notifyNewOrder(order, nextDb);
-      return order;
-    }
 
     if (syncConfig.syncProvider === 'gas' && syncConfig.syncUrl) {
       await postGas('placeOrder', { order: order, dishes: nextDb.dishes });
@@ -453,11 +618,7 @@
     nextDb.orders[orderId].updatedAt = now;
 
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
-      await fetch(syncConfig.syncUrl + '/restaurant/orders/' + encodeURIComponent(orderId) + '.json', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: status, updatedAt: now })
-      });
+      await firebaseWrite('/restaurant/orders/' + encodeURIComponent(orderId) + '.json', 'PATCH', { status: status, updatedAt: now });
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
@@ -484,11 +645,9 @@
     nextDb.updatedAt = Date.now();
 
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
-      await fetch(syncConfig.syncUrl + '/restaurant/' + section + '.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(value)
-      });
+      const patch = { updatedAt: nextDb.updatedAt };
+      patch[section] = value;
+      await firebaseWrite('/restaurant.json', 'PATCH', patch);
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
@@ -511,11 +670,7 @@
     normalized.updatedAt = Date.now();
 
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
-      await fetch(syncConfig.syncUrl + '/restaurant.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(normalized)
-      });
+      await firebaseWrite('/restaurant.json', 'PUT', normalized);
       db = normalized;
       lastSnapshot = JSON.stringify(db);
       notify();
@@ -544,9 +699,13 @@
       syncProvider: provider || 'none',
       syncUrl: (url || '').trim().replace(/\/+$/, '')
     };
-    localStorage.setItem(SYNC_OVERRIDE_KEY, JSON.stringify(clean));
+    if (clean.syncProvider === 'none' || !clean.syncUrl) {
+      localStorage.removeItem(SYNC_OVERRIDE_KEY);
+    } else {
+      localStorage.setItem(SYNC_OVERRIDE_KEY, JSON.stringify(clean));
+    }
     syncConfig = clean;
-    if (pollTimer) clearInterval(pollTimer);
+    stopRealtime();
     if (clean.syncProvider !== 'none' && clean.syncUrl) {
       db = await pullFromCloud();
       lastSnapshot = JSON.stringify(db);

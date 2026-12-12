@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>QrNfcMenu — Доставка</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -69,7 +69,7 @@
             <button type="button" id="detectGeoBtn" class="btn btn-primary btn-sm">📍 Определить моё местоположение (GPS)</button>
           </div>
           <div style="display:flex;gap:8px;margin-bottom:8px;">
-            <input id="geoSearchInput" class="input" type="text" placeholder="Поиск улицы или ориентира..." />
+            <input id="geoSearchInput" class="input" type="text" placeholder="Поиск улицы или ориентира..." style="min-width:0;" />
             <button type="button" id="geoSearchBtn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">Найти</button>
           </div>
           <div id="deliveryMap" class="map-box"></div>

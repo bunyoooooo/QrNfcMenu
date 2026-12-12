@@ -55,9 +55,10 @@
     const el = document.getElementById('syncStatusBanner');
     const info = Store.getSyncInfo();
     if (info.syncProvider && info.syncProvider !== 'none' && info.syncUrl) {
+      const liveLabel = info.live ? ' · LIVE' : '';
       el.innerHTML =
-        '<span class="pill pill-success">✓ ' + UI.escapeHtml(I18n.t('syncCloudActive', { provider: info.syncProvider })) + '</span>' +
-        '<span class="muted" style="font-size:0.85rem;">' + UI.escapeHtml(info.syncUrl) + '</span>';
+        '<span class="pill pill-success">✓ ' + UI.escapeHtml(I18n.t('syncCloudActive', { provider: info.syncProvider }) + liveLabel) + '</span>' +
+        '<span class="muted" style="font-size:0.85rem;word-break:break-all;">' + UI.escapeHtml(info.syncUrl) + '</span>';
     } else {
       el.innerHTML =
         '<span class="pill pill-warning">ℹ ' + UI.escapeHtml(I18n.t('syncLocalNote')) + '</span>' +
@@ -390,8 +391,8 @@
       mainLinks.map(function (l) {
         return (
           '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-          '<strong style="min-width:220px;">' + UI.escapeHtml(l.title) + '</strong>' +
-          '<input class="input" style="flex:1;min-width:220px;" readonly value="' + UI.escapeHtml(l.url) + '" />' +
+          '<strong style="flex:0 1 210px;min-width:0;">' + UI.escapeHtml(l.title) + '</strong>' +
+          '<input class="input" style="flex:1 1 200px;min-width:0;" readonly value="' + UI.escapeHtml(l.url) + '" />' +
           '<a class="btn btn-secondary btn-sm" href="' + UI.escapeHtml(l.url) + '" target="_blank">Открыть</a>' +
           '<button type="button" class="btn btn-primary btn-sm" data-copy="' + UI.escapeHtml(l.url) + '">Копировать</button>' +
           '</div>'
@@ -441,7 +442,7 @@
 
       '<div class="panel-card">' +
       '<h3 style="margin-top:0;">Бесплатная синхронизация между телефонами и кассой (0 ₽)</h3>' +
-      '<p class="muted" style="font-size:0.9rem;margin-top:0;">Чтобы заказы с телефонов гостей сразу попадали кассиру через GitHub Pages, вставьте бесплатный URL базы <strong>Firebase Realtime Database</strong> (без карты, бесплатно) или <strong>Google Apps Script</strong>.</p>' +
+      '<p class="muted" style="font-size:0.9rem;margin-top:0;">Чтобы заказы с телефонов гостей сразу попадали кассиру через GitHub Pages, а изменения из админки мгновенно обновлялись у всех, подключите бесплатный URL базы <strong>Firebase Realtime Database</strong> (без карты, бесплатно).<br/><strong>Важно для всех устройств:</strong> нажмите «Скачать config.json» и положите его в папку <code>data/config.json</code> на GitHub — тогда каждый телефон подключится автоматически.</p>' +
       '<form id="syncForm" class="form-grid" style="max-width:640px;">' +
       '<div class="form-row-2">' +
       '<div class="field"><label>Провайдер</label><select id="syncProvider" class="select">' +
@@ -703,8 +704,10 @@
     };
 
     Store.subscribe(function () {
+      if (!isUnlocked()) return;
+      renderSyncBanner();
       const modalOpen = !document.getElementById('dishModal').classList.contains('hidden');
-      if (isUnlocked() && activeTab === 'dishes' && !modalOpen) renderWorkspace();
+      if (activeTab === 'dishes' && !modalOpen) renderWorkspace();
     });
   }
 

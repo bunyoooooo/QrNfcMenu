@@ -10,7 +10,7 @@
     const info = Store.getSyncInfo();
     if (info.syncProvider && info.syncProvider !== 'none' && info.syncUrl) {
       badge.className = 'pill pill-success';
-      badge.textContent = '● ' + info.syncProvider.toUpperCase();
+      badge.textContent = (info.live ? '● LIVE · ' : '● ') + info.syncProvider.toUpperCase();
     } else {
       badge.className = 'pill';
       badge.textContent = '● Local / data';

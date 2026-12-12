@@ -216,7 +216,12 @@
     document.getElementById('checkoutForm').addEventListener('submit', handleOrderSubmit);
 
     Store.subscribe(function () {
+      if (!tableNumber) renderTablePicker(Store.getDb());
       menu.renderAll();
+      const modal = document.getElementById('checkoutModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        menu.renderReviewList(Store.getDb(), 'checkoutReviewList');
+      }
     });
   }
 

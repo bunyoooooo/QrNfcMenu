@@ -362,6 +362,10 @@
 
     Store.subscribe(function () {
       menu.renderAll();
+      const modal = document.getElementById('checkoutModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        menu.renderReviewList(Store.getDb(), 'checkoutReviewList');
+      }
     });
   }
 
