@@ -85,6 +85,8 @@
   let pollTimer = null;
   let eventSource = null;
   let liveStreamActive = false;
+  let lastSyncError = '';
+  let fileSyncConfig = { syncProvider: 'none', syncUrl: '' };
   let sseReconnectTimer = null;
   let channel = null;
 
@@ -183,18 +185,30 @@
     }
   }
 
+  function normalizeSyncUrl(provider, url) {
+    let clean = String(url || '').trim().replace(/\/+$/, '');
+    if (provider === 'firebase') {
+      clean = clean.replace(/\/restaurant\.json$/i, '').replace(/\/+$/, '');
+    }
+    return clean;
+  }
+
   async function loadConfig() {
     let fileCfg = { syncProvider: 'none', syncUrl: '' };
     try {
       fileCfg = await fetchJsonNoCache('data/config.json');
     } catch (_) {}
+    fileSyncConfig = {
+      syncProvider: (fileCfg && fileCfg.syncProvider) || 'none',
+      syncUrl: normalizeSyncUrl(fileCfg && fileCfg.syncProvider, fileCfg && fileCfg.syncUrl)
+    };
 
-    // Allow passing ?sync=https://...firebaseio.com in link for instant multi-device pairing
+    // Allow passing ?sync=https://...firebaseio.com or .firebasedatabase.app in link for instant multi-device pairing
     try {
       const params = new URLSearchParams(window.location.search);
       const syncParam = (params.get('sync') || '').trim();
-      if (syncParam && /^https:\/\/.+\.firebaseio\.com/i.test(syncParam)) {
-        const cleanParam = syncParam.replace(/\/+$/, '');
+      if (syncParam && /^https:\/\/.+\.(firebaseio\.com|firebasedatabase\.app)(\/.*)?$/i.test(syncParam)) {
+        const cleanParam = normalizeSyncUrl('firebase', syncParam);
         localStorage.setItem(SYNC_OVERRIDE_KEY, JSON.stringify({ syncProvider: 'firebase', syncUrl: cleanParam }));
       }
     } catch (_) {}
@@ -207,10 +221,10 @@
     if (override && override.syncProvider && override.syncProvider !== 'none' && override.syncUrl) {
       syncConfig = override;
     } else {
-      syncConfig = fileCfg || { syncProvider: 'none', syncUrl: '' };
+      syncConfig = Object.assign({}, fileSyncConfig);
     }
     if (syncConfig.syncUrl) {
-      syncConfig.syncUrl = syncConfig.syncUrl.trim().replace(/\/+$/, '');
+      syncConfig.syncUrl = normalizeSyncUrl(syncConfig.syncProvider, syncConfig.syncUrl);
     }
   }
 
@@ -337,6 +351,10 @@
     if (syncConfig.syncProvider === 'none' || !syncConfig.syncUrl) return;
     try {
       const fresh = await pullFromCloud();
+      if (lastSyncError) {
+        lastSyncError = '';
+        notify();
+      }
       if (!fresh) return;
       const str = JSON.stringify(fresh);
       if (str !== lastSnapshot) {
@@ -344,7 +362,10 @@
         lastSnapshot = str;
         notify();
       }
-    } catch (_) {}
+    } catch (err) {
+      lastSyncError = String((err && err.message) || err || 'Sync error');
+      notify();
+    }
   }
 
   function startFirebaseStream() {
@@ -404,6 +425,7 @@
 
   async function init() {
     await loadConfig();
+    lastSyncError = '';
     if (syncConfig.syncProvider !== 'none' && syncConfig.syncUrl) {
       try {
         db = await pullFromCloud();
@@ -411,6 +433,7 @@
         startPolling();
         return getDb();
       } catch (err) {
+        lastSyncError = String((err && err.message) || err || 'Sync error');
         console.error('Cloud sync init error, falling back to local:', err);
       }
     }
@@ -457,7 +480,11 @@
   }
 
   function getSyncInfo() {
-    return Object.assign({}, syncConfig, { live: liveStreamActive });
+    return Object.assign({}, syncConfig, {
+      live: liveStreamActive,
+      error: lastSyncError,
+      configuredInFile: Boolean(fileSyncConfig.syncProvider && fileSyncConfig.syncProvider !== 'none' && fileSyncConfig.syncUrl)
+    });
   }
 
   function subscribe(fn) {
@@ -695,10 +722,12 @@
   }
 
   async function setSyncConfig(provider, url) {
+    const prov = provider || 'none';
     const clean = {
-      syncProvider: provider || 'none',
-      syncUrl: (url || '').trim().replace(/\/+$/, '')
+      syncProvider: prov,
+      syncUrl: normalizeSyncUrl(prov, url)
     };
+    lastSyncError = '';
     if (clean.syncProvider === 'none' || !clean.syncUrl) {
       localStorage.removeItem(SYNC_OVERRIDE_KEY);
     } else {
@@ -707,10 +736,16 @@
     syncConfig = clean;
     stopRealtime();
     if (clean.syncProvider !== 'none' && clean.syncUrl) {
-      db = await pullFromCloud();
-      lastSnapshot = JSON.stringify(db);
-      startPolling();
-      notify();
+      try {
+        db = await pullFromCloud();
+        lastSnapshot = JSON.stringify(db);
+        startPolling();
+        notify();
+      } catch (err) {
+        lastSyncError = String((err && err.message) || err || 'Sync error');
+        notify();
+        throw err;
+      }
     } else {
       await init();
       notify();

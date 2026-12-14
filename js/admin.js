@@ -54,7 +54,18 @@
   function renderSyncBanner() {
     const el = document.getElementById('syncStatusBanner');
     const info = Store.getSyncInfo();
-    if (info.syncProvider && info.syncProvider !== 'none' && info.syncUrl) {
+    if (info.error) {
+      el.innerHTML =
+        '<span class="pill pill-danger">⚠ Ошибка синхронизации: ' + UI.escapeHtml(info.error) + '</span>' +
+        '<button type="button" class="btn btn-secondary btn-sm" id="jumpSyncBtn">Проверить настройки</button>';
+      const btn = document.getElementById('jumpSyncBtn');
+      if (btn) {
+        btn.onclick = function () {
+          activeTab = 'security';
+          renderWorkspace();
+        };
+      }
+    } else if (info.syncProvider && info.syncProvider !== 'none' && info.syncUrl) {
       const liveLabel = info.live ? ' · LIVE' : '';
       el.innerHTML =
         '<span class="pill pill-success">✓ ' + UI.escapeHtml(I18n.t('syncCloudActive', { provider: info.syncProvider }) + liveLabel) + '</span>' +
@@ -365,16 +376,22 @@
   function renderLinksTab(db, root) {
     const base = window.location.href.replace(/\/[^/]*(\?.*)?$/, '/');
     const count = (db.settings.cashier && db.settings.cashier.tableCount) || 12;
+    const syncInfo = Store.getSyncInfo();
+    const attachSyncParam = syncInfo.syncProvider === 'firebase' && syncInfo.syncUrl && !syncInfo.configuredInFile;
+    function withSync(rawUrl) {
+      if (!attachSyncParam) return rawUrl;
+      return rawUrl + (rawUrl.indexOf('?') >= 0 ? '&' : '?') + 'sync=' + encodeURIComponent(syncInfo.syncUrl);
+    }
     const mainLinks = [
-      { title: 'Портал (все 4 страницы)', url: base + 'portal.html' },
-      { title: '1. Клиент (доставка на дом)', url: base + 'delivery.html' },
-      { title: '3. Кассир', url: base + 'cashier.html' },
-      { title: '4. Админ-панель', url: base + 'admin.html' }
+      { title: 'Портал (все 4 страницы)', url: withSync(base + 'portal.html') },
+      { title: '1. Клиент (доставка на дом)', url: withSync(base + 'delivery.html') },
+      { title: '3. Кассир', url: withSync(base + 'cashier.html') },
+      { title: '4. Админ-панель', url: withSync(base + 'admin.html') }
     ];
 
     let tablesHtml = '';
     for (let i = 1; i <= count; i++) {
-      const url = base + 'table.html?table=' + i;
+      const url = withSync(base + 'table.html?table=' + i);
       tablesHtml +=
         '<div class="qr-card">' +
         '<strong>Столик №' + i + '</strong>' +

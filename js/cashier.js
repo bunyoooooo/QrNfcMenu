@@ -8,12 +8,15 @@
   function renderSyncBadge() {
     const badge = document.getElementById('syncBadge');
     const info = Store.getSyncInfo();
-    if (info.syncProvider && info.syncProvider !== 'none' && info.syncUrl) {
+    if (info.error) {
+      badge.className = 'pill pill-danger';
+      badge.textContent = '⚠ Sync: ' + info.error;
+    } else if (info.syncProvider && info.syncProvider !== 'none' && info.syncUrl) {
       badge.className = 'pill pill-success';
       badge.textContent = (info.live ? '● LIVE · ' : '● ') + info.syncProvider.toUpperCase();
     } else {
-      badge.className = 'pill';
-      badge.textContent = '● Local / data';
+      badge.className = 'pill pill-warning';
+      badge.textContent = '● Локально (1 устройство)';
     }
   }
 
@@ -100,13 +103,27 @@
 
     // Stats & Telegram report button
     const statsBar = document.getElementById('cashierStatsBar');
+    const syncInfo = Store.getSyncInfo();
     if (statsBar && window.TelegramNotify) {
       const stats = TelegramNotify.getTodayStats(db);
+      let warnHtml = '';
+      if (syncInfo.error) {
+        warnHtml =
+          '<div class="panel-card" style="width:100%;margin:4px 0 0;padding:10px 14px;border-left:4px solid var(--danger);background:var(--danger-soft);">' +
+          '<strong>Ошибка синхронизации (' + UI.escapeHtml(syncInfo.error) + ').</strong> Проверьте URL и правила доступа Firebase в <a href="admin.html">Админ-панели</a>.' +
+          '</div>';
+      } else if (!syncInfo.syncProvider || syncInfo.syncProvider === 'none' || !syncInfo.syncUrl) {
+        warnHtml =
+          '<div class="panel-card" style="width:100%;margin:4px 0 0;padding:10px 14px;border-left:4px solid var(--warning);background:var(--warning-soft);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<span style="font-size:0.88rem;"><strong>Локальный режим:</strong> сейчас видны заказы только с этого устройства. Чтобы получать заказы с других телефонов, подключите бесплатный Firebase (0 ₽) в админке.</span>' +
+          '<a href="admin.html" class="btn btn-warning btn-sm">Настроить в админке</a>' +
+          '</div>';
+      }
       statsBar.innerHTML =
         '<span class="pill">' + UI.escapeHtml(I18n.t('todayStatsLabel', {
           n: stats.totalCount,
           sum: I18n.formatPrice(stats.revenue, db.settings.currency || 'сум')
-        })) + '</span>';
+        })) + '</span>' + warnHtml;
     }
     const tgBtn = document.getElementById('tgReportBtn');
     const tgCfg = db.settings && db.settings.telegram;
