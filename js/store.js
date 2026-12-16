@@ -437,39 +437,77 @@
     }
   }
 
+  async function fetchWithTimeout(url, opts, timeoutMs) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 4000) : null;
+    try {
+      const merged = Object.assign({}, opts || {}, ctrl ? { signal: ctrl.signal } : {});
+      return await fetch(url, merged);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function init() {
     await loadConfig();
     lastSyncError = '';
     if (isDefaultModularFirebase()) {
+      // 1. Fast non-blocking initial read via HTTPS JSON (never hangs on WebSocket)
+      let initialData = null;
       try {
-        fbMod = await import('./firebase-rtdb.js');
-        const initial = await fbMod.connectAndSubscribe(
-          loadSeedDb,
-          function (section, val) {
-            const next = db ? getDb() : normalizeDb({});
-            next[section] = val;
-            db = normalizeDb(next);
-            const str = JSON.stringify(db);
-            if (str !== lastSnapshot) {
-              lastSnapshot = str;
+        const res = await fetchWithTimeout(syncConfig.syncUrl + '/.json?_t=' + Date.now(), { cache: 'no-store' }, 4500);
+        if (res.ok) {
+          const parsed = await res.json();
+          if (parsed && parsed.settings) {
+            initialData = normalizeDb(parsed);
+          } else {
+            const seed = await loadSeedDb();
+            await firebaseWrite('/.json', 'PUT', seed);
+            initialData = seed;
+          }
+        }
+      } catch (err) {
+        lastSyncError = String((err && err.message) || err || 'Firebase read error');
+      }
+
+      if (initialData) {
+        db = initialData;
+        lastSnapshot = JSON.stringify(db);
+      } else {
+        db = await loadSeedDb();
+        lastSnapshot = JSON.stringify(db);
+      }
+
+      // 2. Attach Firebase Modular SDK v9+ onValue(/orders, ...) in background
+      import('./firebase-rtdb.js')
+        .then(function (mod) {
+          fbMod = mod;
+          usingModularSdk = true;
+          liveStreamActive = true;
+          mod.subscribeRealtime(
+            function (section, val) {
+              const next = db ? getDb() : normalizeDb({});
+              next[section] = val;
+              db = normalizeDb(next);
+              const str = JSON.stringify(db);
+              if (str !== lastSnapshot) {
+                lastSnapshot = str;
+                notify();
+              }
+            },
+            function (err) {
+              lastSyncError = String((err && err.message) || err || 'Firebase stream error');
+              liveStreamActive = false;
               notify();
             }
-          },
-          function (err) {
-            lastSyncError = String((err && err.message) || err || 'Firebase error');
-            liveStreamActive = false;
-            notify();
-          }
-        );
-        db = normalizeDb(initial);
-        lastSnapshot = JSON.stringify(db);
-        usingModularSdk = true;
-        liveStreamActive = true;
-        return getDb();
-      } catch (err) {
-        lastSyncError = String((err && err.message) || err || 'Firebase SDK error');
-        console.error('Firebase Modular SDK init error:', err);
-      }
+          );
+          notify();
+        })
+        .catch(function (err) {
+          console.warn('Firebase Modular SDK background attach failed, using REST fallback:', err);
+        });
+
+      return getDb();
     }
     if (syncConfig.syncProvider !== 'none' && syncConfig.syncUrl) {
       try {

@@ -37,18 +37,9 @@ export function stopSubscriptions() {
   unsubs = [];
 }
 
-export async function connectAndSubscribe(seedLoader, onSectionUpdate, onError) {
+export function subscribeRealtime(onSectionUpdate, onError) {
   const db = ensureDb();
   stopSubscriptions();
-
-  // Initial read & seed if /settings or /dishes is missing in RTDB
-  const rootSnap = await get(ref(db, '/'));
-  let initial = rootSnap.exists() ? rootSnap.val() : null;
-  if (!initial || !initial.settings) {
-    const seed = await seedLoader();
-    await set(ref(db, '/'), seed);
-    initial = seed;
-  }
 
   // Real-time onValue subscription on /orders (instant updates on Cashier & Table pages)
   unsubs.push(
@@ -79,8 +70,6 @@ export async function connectAndSubscribe(seedLoader, onSectionUpdate, onError) 
       )
     );
   });
-
-  return initial;
 }
 
 export async function getDishes() {
