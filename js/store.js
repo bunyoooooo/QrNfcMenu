@@ -647,7 +647,7 @@
         const idx = nextDb.dishes.findIndex(function (d) { return d && d.id === item.dishId; });
         if (idx >= 0) {
           const dish = nextDb.dishes[idx];
-          if (typeof dish.stock === 'number') {
+          if (dish && dish.unlimited !== true && dish.stock !== null && typeof dish.stock === 'number') {
             dish.stock = Math.max(0, dish.stock - item.qty);
             if (dish.stock === 0) dish.available = false;
             if (changedIndices.indexOf(idx) < 0) changedIndices.push(idx);
@@ -683,7 +683,7 @@
         const idx = nextDb.dishes.findIndex(function (d) { return d && d.id === item.dishId; });
         if (idx >= 0) {
           const dish = nextDb.dishes[idx];
-          if (typeof dish.stock === 'number') {
+          if (dish && dish.unlimited !== true && dish.stock !== null && typeof dish.stock === 'number') {
             dish.stock = Math.max(0, dish.stock - item.qty);
             if (dish.stock === 0) dish.available = false;
             if (changedIndices.indexOf(idx) < 0) changedIndices.push(idx);
@@ -706,7 +706,7 @@
 
     order.items.forEach(function (item) {
       const dish = nextDb.dishes.find(function (d) { return d.id === item.dishId; });
-      if (dish && typeof dish.stock === 'number') {
+      if (dish && dish.unlimited !== true && dish.stock !== null && typeof dish.stock === 'number') {
         dish.stock = Math.max(0, dish.stock - item.qty);
         if (dish.stock === 0) dish.available = false;
       }

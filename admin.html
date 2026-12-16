@@ -93,7 +93,12 @@
         </div>
         <div class="form-row-2">
           <div class="field">
-            <label for="dishStock">Количество в наличии (шт.)</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
+              <label for="dishStock" style="margin:0;">Количество в наличии (шт.)</label>
+              <label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer;font-size:0.82rem;color:var(--accent);">
+                <input id="dishUnlimited" type="checkbox" /> Бесконечно (∞)
+              </label>
+            </div>
             <input id="dishStock" class="input" type="number" min="0" step="1" required />
           </div>
           <div class="field">

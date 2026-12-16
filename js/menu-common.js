@@ -20,8 +20,8 @@
 
     function getMaxStock(dish) {
       if (!dish || dish.available === false) return 0;
-      if (typeof dish.stock === 'number') return Math.max(0, dish.stock);
-      return 999;
+      if (dish.unlimited === true || dish.stock === null || typeof dish.stock !== 'number') return 999999;
+      return Math.max(0, dish.stock);
     }
 
     function addOne(db, dishId) {
@@ -137,9 +137,10 @@
         const max = getMaxStock(d);
         const qty = Math.min(cart[d.id] || 0, max);
         const unavail = max <= 0;
+        const isUnlim = d.unlimited === true || d.stock === null || typeof d.stock !== 'number';
         const stockText = unavail
           ? I18n.t('outOfStock')
-          : (typeof d.stock === 'number' && d.stock <= 10 ? I18n.t('leftCount', { n: d.stock }) : '');
+          : (!isUnlim && d.stock <= 10 ? I18n.t('leftCount', { n: d.stock }) : '');
 
         let actionHtml = '';
         if (unavail) {

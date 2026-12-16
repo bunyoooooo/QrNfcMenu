@@ -110,6 +110,26 @@
     });
   }
 
+  function isDishUnlimited(dish) {
+    return Boolean(dish && (dish.unlimited === true || dish.stock === null));
+  }
+
+  function syncDishStockModalInput() {
+    const cb = document.getElementById('dishUnlimited');
+    const inp = document.getElementById('dishStock');
+    if (!cb || !inp) return;
+    inp.disabled = cb.checked;
+    inp.required = !cb.checked;
+    if (cb.checked) {
+      inp.dataset.prevStock = inp.value || '20';
+      inp.value = '';
+      inp.placeholder = '∞ Бесконечно';
+    } else {
+      inp.placeholder = '';
+      if (!inp.value) inp.value = inp.dataset.prevStock || '20';
+    }
+  }
+
   function openDishModal(dish) {
     const db = Store.getDb();
     const sel = document.getElementById('dishCategory');
@@ -117,6 +137,7 @@
       return '<option value="' + UI.escapeHtml(c.id) + '">' + UI.escapeHtml(I18n.loc(c.name)) + '</option>';
     }).join('');
 
+    const unlimited = isDishUnlimited(dish);
     document.getElementById('dishModalTitle').textContent = dish ? I18n.t('editDish') : I18n.t('addDish');
     document.getElementById('dishId').value = dish ? dish.id : '';
     document.getElementById('dishNameRu').value = dish ? (dish.name.ru || '') : '';
@@ -125,7 +146,9 @@
     document.getElementById('dishDescUz').value = dish ? (dish.description.uz || '') : '';
     if (dish && dish.categoryId) sel.value = dish.categoryId;
     document.getElementById('dishPrice').value = dish ? dish.price : 25000;
-    document.getElementById('dishStock').value = dish && typeof dish.stock === 'number' ? dish.stock : 20;
+    document.getElementById('dishUnlimited').checked = unlimited;
+    document.getElementById('dishStock').value = unlimited ? '' : (dish && typeof dish.stock === 'number' ? dish.stock : 20);
+    syncDishStockModalInput();
     document.getElementById('dishAvailable').value = dish && dish.available === false ? 'false' : 'true';
     document.getElementById('dishImageUrl').value = dish ? (dish.image || '') : 'assets/dishes/plov.svg';
     document.getElementById('dishModal').classList.remove('hidden');
@@ -146,17 +169,26 @@
       '<th>Фото</th><th>Название</th><th>Класс</th><th>Цена</th><th>Кол-во</th><th>Доступно</th><th></th>' +
       '</tr></thead><tbody>' +
       db.dishes.map(function (d) {
+        const unlim = isDishUnlimited(d);
+        const stockCell =
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">' +
+          (unlim
+            ? '<span class="pill pill-accent" style="padding:5px 12px;font-size:0.9rem;">∞ Безлимит</span>'
+            : '<div class="qty-control">' +
+              '<button type="button" class="btn btn-secondary btn-icon" data-sdec="' + UI.escapeHtml(d.id) + '">−</button>' +
+              '<input type="number" min="0" step="1" class="input" data-sinput="' + UI.escapeHtml(d.id) + '" value="' + (typeof d.stock === 'number' ? d.stock : 0) + '" style="width:62px;padding:4px 6px;text-align:center;font-weight:700;" />' +
+              '<button type="button" class="btn btn-secondary btn-icon" data-sinc="' + UI.escapeHtml(d.id) + '">+</button>' +
+              '</div>') +
+          '<button type="button" class="btn btn-sm ' + (unlim ? 'btn-primary' : 'btn-secondary') + '" data-sunlim="' + UI.escapeHtml(d.id) + '" title="Бесконечное количество">∞</button>' +
+          '</div>';
+
         return (
           '<tr>' +
-          '<td><img src="' + UI.escapeHtml(d.image || 'assets/logo.svg') + '" style="width:54px;height:40px;object-fit:cover;border-radius:8px;" /></td>' +
+          '<td><img src="' + UI.escapeHtml(d.image || 'assets/brand-logo.png') + '" style="width:54px;height:40px;object-fit:cover;border-radius:8px;" /></td>' +
           '<td><strong>' + UI.escapeHtml(I18n.loc(d.name)) + '</strong><div class="muted" style="font-size:0.78rem;">' + UI.escapeHtml(I18n.loc(d.description)) + '</div></td>' +
           '<td>' + UI.escapeHtml(catMap[d.categoryId] || d.categoryId) + '</td>' +
           '<td>' + UI.escapeHtml(I18n.formatPrice(d.price, currency)) + '</td>' +
-          '<td><div class="qty-control">' +
-          '<button type="button" class="btn btn-secondary btn-icon" data-sdec="' + UI.escapeHtml(d.id) + '">−</button>' +
-          '<span class="qty-num">' + (typeof d.stock === 'number' ? d.stock : 0) + '</span>' +
-          '<button type="button" class="btn btn-secondary btn-icon" data-sinc="' + UI.escapeHtml(d.id) + '">+</button>' +
-          '</div></td>' +
+          '<td>' + stockCell + '</td>' +
           '<td><button type="button" class="btn btn-sm ' + (d.available !== false ? 'btn-success' : 'btn-secondary') + '" data-stoggle="' + UI.escapeHtml(d.id) + '">' +
           (d.available !== false ? 'Вкл' : 'Выкл') + '</button></td>' +
           '<td style="white-space:nowrap;">' +
@@ -189,9 +221,53 @@
         const next = Store.getDb().dishes.map(function (x) {
           if (x.id !== id) return x;
           const s = Math.max(0, (Number(x.stock) || 0) + delta);
-          return Object.assign({}, x, { stock: s, available: s > 0 ? true : false });
+          return Object.assign({}, x, { unlimited: false, stock: s, available: s > 0 });
         });
         await Store.saveSection('dishes', next);
+      };
+    });
+    root.querySelectorAll('[data-sinput]').forEach(function (inp) {
+      async function commitStockInput() {
+        const id = inp.getAttribute('data-sinput');
+        const val = Math.max(0, Math.floor(Number(inp.value) || 0));
+        const next = Store.getDb().dishes.map(function (x) {
+          if (x.id !== id) return x;
+          return Object.assign({}, x, { unlimited: false, stock: val, available: val > 0 });
+        });
+        await Store.saveSection('dishes', next);
+        UI.showToast(I18n.t('savedToast'), 'success');
+      }
+      inp.onchange = commitStockInput;
+      inp.onkeydown = function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          inp.blur();
+        }
+      };
+    });
+    root.querySelectorAll('[data-sunlim]').forEach(function (b) {
+      b.onclick = async function () {
+        const id = b.getAttribute('data-sunlim');
+        const next = Store.getDb().dishes.map(function (x) {
+          if (x.id !== id) return x;
+          const willBeUnlim = !isDishUnlimited(x);
+          if (willBeUnlim) {
+            return Object.assign({}, x, {
+              unlimited: true,
+              lastStock: typeof x.stock === 'number' ? x.stock : 20,
+              stock: null,
+              available: true
+            });
+          }
+          const restored = typeof x.lastStock === 'number' && x.lastStock > 0 ? x.lastStock : 20;
+          return Object.assign({}, x, {
+            unlimited: false,
+            stock: restored,
+            available: restored > 0
+          });
+        });
+        await Store.saveSection('dishes', next);
+        UI.showToast(I18n.t('savedToast'), 'success');
       };
     });
     root.querySelectorAll('[data-stoggle]').forEach(function (b) {
@@ -692,9 +768,13 @@
       document.getElementById('dishImageUrl').value = await resizeImageToDataUrl(f, 640, 480);
     };
 
+    document.getElementById('dishUnlimited').onchange = syncDishStockModalInput;
+
     document.getElementById('dishForm').onsubmit = async function (e) {
       e.preventDefault();
       const id = document.getElementById('dishId').value;
+      const isUnlim = document.getElementById('dishUnlimited').checked;
+      const numericStock = Math.max(0, Math.floor(Number(document.getElementById('dishStock').value || 0)));
       const dishObj = {
         id: id || 'dish_' + Date.now(),
         categoryId: document.getElementById('dishCategory').value,
@@ -707,9 +787,10 @@
           uz: document.getElementById('dishDescUz').value.trim()
         },
         price: Number(document.getElementById('dishPrice').value || 0),
-        stock: Math.max(0, Number(document.getElementById('dishStock').value || 0)),
+        unlimited: isUnlim,
+        stock: isUnlim ? null : numericStock,
         available: document.getElementById('dishAvailable').value === 'true',
-        image: document.getElementById('dishImageUrl').value.trim() || 'assets/logo.svg'
+        image: document.getElementById('dishImageUrl').value.trim() || 'assets/brand-logo.png'
       };
       const dishes = Store.getDb().dishes.slice();
       const idx = dishes.findIndex(function (x) { return x.id === dishObj.id; });
