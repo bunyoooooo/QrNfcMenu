@@ -88,6 +88,8 @@
   let lastSyncError = '';
   let fileSyncConfig = { syncProvider: 'none', syncUrl: '' };
   let sseReconnectTimer = null;
+  let fbMod = null;
+  let usingModularSdk = false;
   let channel = null;
 
   try {
@@ -331,7 +333,19 @@
     return true;
   }
 
+  function isDefaultModularFirebase() {
+    return (
+      syncConfig.syncProvider === 'firebase' &&
+      syncConfig.syncUrl &&
+      syncConfig.syncUrl.indexOf('qr-menu-os-default-rtdb.firebaseio.com') >= 0
+    );
+  }
+
   function stopRealtime() {
+    if (fbMod && typeof fbMod.stopSubscriptions === 'function') {
+      fbMod.stopSubscriptions();
+    }
+    usingModularSdk = false;
     if (pollTimer) {
       clearInterval(pollTimer);
       pollTimer = null;
@@ -348,7 +362,7 @@
   }
 
   async function refreshFromCloudNow() {
-    if (syncConfig.syncProvider === 'none' || !syncConfig.syncUrl) return;
+    if (usingModularSdk || syncConfig.syncProvider === 'none' || !syncConfig.syncUrl) return;
     try {
       const fresh = await pullFromCloud();
       if (lastSyncError) {
@@ -426,6 +440,37 @@
   async function init() {
     await loadConfig();
     lastSyncError = '';
+    if (isDefaultModularFirebase()) {
+      try {
+        fbMod = await import('./firebase-rtdb.js');
+        const initial = await fbMod.connectAndSubscribe(
+          loadSeedDb,
+          function (section, val) {
+            const next = db ? getDb() : normalizeDb({});
+            next[section] = val;
+            db = normalizeDb(next);
+            const str = JSON.stringify(db);
+            if (str !== lastSnapshot) {
+              lastSnapshot = str;
+              notify();
+            }
+          },
+          function (err) {
+            lastSyncError = String((err && err.message) || err || 'Firebase error');
+            liveStreamActive = false;
+            notify();
+          }
+        );
+        db = normalizeDb(initial);
+        lastSnapshot = JSON.stringify(db);
+        usingModularSdk = true;
+        liveStreamActive = true;
+        return getDb();
+      } catch (err) {
+        lastSyncError = String((err && err.message) || err || 'Firebase SDK error');
+        console.error('Firebase Modular SDK init error:', err);
+      }
+    }
     if (syncConfig.syncProvider !== 'none' && syncConfig.syncUrl) {
       try {
         db = await pullFromCloud();
@@ -520,7 +565,12 @@
     const nextDb = getDb();
     nextDb.waiterCalls[call.id] = call;
 
-    if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
+    if (usingModularSdk && fbMod) {
+      await fbMod.writeWaiterCall(call);
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
       await firebaseWrite('/restaurant/waiterCalls/' + encodeURIComponent(call.id) + '.json', 'PUT', call);
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
@@ -545,6 +595,14 @@
     if (!nextDb.waiterCalls[callId]) return;
     nextDb.waiterCalls[callId].status = 'done';
     nextDb.waiterCalls[callId].updatedAt = Date.now();
+
+    if (usingModularSdk && fbMod) {
+      await fbMod.dismissWaiterCall(callId, Date.now());
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      return;
+    }
 
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
       await firebaseWrite('/restaurant/waiterCalls/' + encodeURIComponent(callId) + '.json', 'PATCH', { status: 'done', updatedAt: Date.now() });
@@ -578,6 +636,38 @@
 
     // Deduct stock locally and persist
     const nextDb = getDb();
+    if (usingModularSdk && fbMod) {
+      try {
+        const freshDishes = await fbMod.getDishes();
+        if (Array.isArray(freshDishes)) nextDb.dishes = freshDishes;
+      } catch (_) {}
+
+      const changedIndices = [];
+      order.items.forEach(function (item) {
+        const idx = nextDb.dishes.findIndex(function (d) { return d && d.id === item.dishId; });
+        if (idx >= 0) {
+          const dish = nextDb.dishes[idx];
+          if (typeof dish.stock === 'number') {
+            dish.stock = Math.max(0, dish.stock - item.qty);
+            if (dish.stock === 0) dish.available = false;
+            if (changedIndices.indexOf(idx) < 0) changedIndices.push(idx);
+          }
+        }
+      });
+      nextDb.orders[order.id] = order;
+
+      await fbMod.writeOrder(order);
+      await Promise.all(changedIndices.map(function (idx) {
+        const dish = nextDb.dishes[idx];
+        return fbMod.patchDishStock(idx, dish.stock, dish.available);
+      }));
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      if (global.TelegramNotify) global.TelegramNotify.notifyNewOrder(order, nextDb);
+      return order;
+    }
+
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
       // Fetch freshest dishes right before stock deduction to prevent concurrent order overwrites
       try {
@@ -644,6 +734,15 @@
     nextDb.orders[orderId].status = status;
     nextDb.orders[orderId].updatedAt = now;
 
+    if (usingModularSdk && fbMod) {
+      await fbMod.updateOrderStatus(orderId, status, now);
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+      return;
+    }
+
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
       await firebaseWrite('/restaurant/orders/' + encodeURIComponent(orderId) + '.json', 'PATCH', { status: status, updatedAt: now });
       db = nextDb;
@@ -671,6 +770,14 @@
     nextDb[section] = value;
     nextDb.updatedAt = Date.now();
 
+    if (usingModularSdk && fbMod) {
+      await fbMod.writeSection(section, value);
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      return;
+    }
+
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
       const patch = { updatedAt: nextDb.updatedAt };
       patch[section] = value;
@@ -695,6 +802,14 @@
   async function replaceWholeDb(newDb) {
     const normalized = normalizeDb(newDb);
     normalized.updatedAt = Date.now();
+
+    if (usingModularSdk && fbMod) {
+      await fbMod.writeWholeDb(normalized);
+      db = normalized;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+      return;
+    }
 
     if (syncConfig.syncProvider === 'firebase' && syncConfig.syncUrl) {
       await firebaseWrite('/restaurant.json', 'PUT', normalized);
@@ -735,6 +850,11 @@
     }
     syncConfig = clean;
     stopRealtime();
+    if (isDefaultModularFirebase()) {
+      await init();
+      notify();
+      return;
+    }
     if (clean.syncProvider !== 'none' && clean.syncUrl) {
       try {
         db = await pullFromCloud();

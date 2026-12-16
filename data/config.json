@@ -1,4 +1,4 @@
 {
-  "syncProvider": "none",
-  "syncUrl": ""
+  "syncProvider": "firebase",
+  "syncUrl": "https://qr-menu-os-default-rtdb.firebaseio.com"
 }
