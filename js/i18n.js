@@ -67,6 +67,8 @@
       errAddressRequired: 'Укажите адрес доставки.',
       errEmptyCart: 'Добавьте хотя бы одно блюдо.',
       errStockExceeded: 'Больше нет в наличии (доступно: {n}).',
+      venueClosedAlert: 'Заведение сейчас закрыто (кассир ещё не открыл смену). Заказ не оформлен.',
+      waitingCustomersBanner: '⏳ Вас ждут клиенты: {n} (пытались оформить заказ, пока смена закрыта)',
 
       // Cashier
       cashierActive: 'Активные',
@@ -176,6 +178,8 @@
       errAddressRequired: 'Yetkazish manzilini kiriting.',
       errEmptyCart: 'Kamida bitta taom tanlang.',
       errStockExceeded: 'Boshqa qolmagan (mavjud: {n}).',
+      venueClosedAlert: 'Hozir ishxona yopiq (kassir hali smena ochmagan). Buyurtma qabul qilinmaydi.',
+      waitingCustomersBanner: '⏳ Sizni {n} ta mijoz kutyapti (smena yopiqligida buyurtma bermoqchi bo‘lgan)',
 
       // Cashier
       cashierActive: 'Faol',

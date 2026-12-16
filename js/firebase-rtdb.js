@@ -54,8 +54,8 @@ export function subscribeRealtime(onSectionUpdate, onError) {
     )
   );
 
-  // Real-time onValue subscriptions for waiter calls, dishes, categories, settings, shifts, disabledTables
-  ['waiterCalls', 'dishes', 'categories', 'settings', 'shifts', 'disabledTables'].forEach(function (section) {
+  // Real-time onValue subscriptions for waiter calls, dishes, categories, settings, shifts, disabledTables, missedOrdersCount
+  ['waiterCalls', 'dishes', 'categories', 'settings', 'shifts', 'disabledTables', 'missedOrdersCount'].forEach(function (section) {
     unsubs.push(
       onValue(
         ref(db, '/' + section),
@@ -124,4 +124,8 @@ export async function updateShift(shiftId, patch) {
 
 export async function setTableDisabled(tableNum, disabled) {
   await set(ref(ensureDb(), '/disabledTables/' + String(tableNum)), Boolean(disabled));
+}
+
+export async function setMissedOrdersCount(count) {
+  await set(ref(ensureDb(), '/missedOrdersCount'), Number(count || 0));
 }

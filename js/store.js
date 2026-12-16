@@ -150,6 +150,7 @@
     if (!out.disabledTables || typeof out.disabledTables !== 'object') {
       out.disabledTables = {};
     }
+    out.missedOrdersCount = Number(out.missedOrdersCount || 0);
     return out;
   }
 
@@ -969,15 +970,32 @@
     };
     const nextDb = getDb();
     nextDb.shifts[shift.id] = shift;
+    nextDb.missedOrdersCount = 0;
     if (usingModularSdk && fbMod) {
       await fbMod.writeShift(shift);
+      await fbMod.setMissedOrdersCount(0);
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
     } else {
-      await saveSection('shifts', nextDb.shifts);
+      await replaceWholeDb(nextDb);
     }
     return shift;
+  }
+
+  async function recordMissedOrder() {
+    const nextDb = getDb();
+    const nextCount = Number(nextDb.missedOrdersCount || 0) + 1;
+    nextDb.missedOrdersCount = nextCount;
+    if (usingModularSdk && fbMod) {
+      await fbMod.setMissedOrdersCount(nextCount);
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else {
+      await saveSection('missedOrdersCount', nextCount);
+    }
+    return nextCount;
   }
 
   async function requestCloseShift(shiftId) {
@@ -1089,6 +1107,7 @@
     getActiveShift,
     getShiftsList,
     openShift,
+    recordMissedOrder,
     requestCloseShift,
     confirmCloseShift,
     toggleTableDisabled,

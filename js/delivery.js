@@ -183,6 +183,12 @@
 
   async function handleOrderSubmit(e) {
     e.preventDefault();
+    const activeShift = Store.getActiveShift ? Store.getActiveShift() : null;
+    if (!activeShift || activeShift.status !== 'open') {
+      if (Store.recordMissedOrder) await Store.recordMissedOrder();
+      UI.showToast(I18n.t('venueClosedAlert'), 'error');
+      return;
+    }
     const totals = menu.getCartTotals();
     if (!totals.items.length) {
       UI.showToast(I18n.t('errEmptyCart'), 'error');

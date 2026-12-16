@@ -105,6 +105,12 @@
     const statsBar = document.getElementById('cashierStatsBar');
     const activeShift = Store.getActiveShift ? Store.getActiveShift() : null;
     const currency = db.settings.currency || 'сум';
+    const missedCount = Number(db.missedOrdersCount || 0);
+    const waitingHtml = (!activeShift || activeShift.status !== 'open') && missedCount > 0
+      ? '<div class="panel-card" style="width:100%;margin:6px 0 0;padding:10px 14px;border-left:4px solid var(--danger);background:var(--danger-soft);font-weight:700;">' +
+        UI.escapeHtml(I18n.t('waitingCustomersBanner', { n: missedCount })) +
+        '</div>'
+      : '';
     if (statsBar) {
       if (!activeShift) {
         statsBar.innerHTML =
@@ -114,7 +120,7 @@
           '<input id="shiftCashierName" class="input" style="width:180px;" placeholder="Имя кассира" value="Кассир 1" />' +
           '<button type="button" id="openShiftBtn" class="btn btn-primary btn-sm">▶ Открыть смену</button>' +
           '<button type="button" id="manageTablesBtn" class="btn btn-secondary btn-sm">🪑 Столики</button>' +
-          '</div></div>';
+          '</div></div>' + waitingHtml;
         document.getElementById('openShiftBtn').onclick = async function () {
           const name = document.getElementById('shiftCashierName').value.trim() || 'Кассир';
           await Store.openShift(name);
@@ -148,7 +154,7 @@
           ', Карта: ' + UI.escapeHtml(I18n.formatPrice(activeShift.cardTotal || 0, currency)) +
           ', Click: ' + UI.escapeHtml(I18n.formatPrice(activeShift.clickTotal || 0, currency)) + ')</div></div>' +
           '<button type="button" id="manageTablesBtn" class="btn btn-secondary btn-sm">🪑 Столики</button>' +
-          '</div>';
+          '</div>' + waitingHtml;
       }
       const mtBtn = document.getElementById('manageTablesBtn');
       if (mtBtn) mtBtn.onclick = openTablesModal;

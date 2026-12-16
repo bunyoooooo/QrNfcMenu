@@ -204,5 +204,6 @@
   "orders": {},
   "waiterCalls": {},
   "shifts": {},
-  "disabledTables": {}
+  "disabledTables": {},
+  "missedOrdersCount": 0
 }
