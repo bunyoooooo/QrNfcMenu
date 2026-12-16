@@ -55,7 +55,7 @@
       "price": 48000,
       "stock": 25,
       "available": true,
-      "image": "assets/dishes/plov.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Samarkand_palov.jpg/330px-Samarkand_palov.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "dish_shashlik",
@@ -68,7 +68,7 @@
       "price": 56000,
       "stock": 18,
       "available": true,
-      "image": "assets/dishes/shashlik.svg"
+      "image": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Afghan_lamb_kebabs.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
     },
     {
       "id": "dish_lagman",
@@ -81,7 +81,7 @@
       "price": 42000,
       "stock": 20,
       "available": true,
-      "image": "assets/dishes/lagman.svg"
+      "image": "https://www.themealdb.com/images/media/meals/zry07j1763779321.jpg"
     },
     {
       "id": "dish_caesar",
@@ -94,7 +94,7 @@
       "price": 39000,
       "stock": 15,
       "available": true,
-      "image": "assets/dishes/caesar.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Caesar_salad_with_chicken%2C_homemade_-_Massachusetts.jpg/960px-Caesar_salad_with_chicken%2C_homemade_-_Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "dish_achichuk",
@@ -107,7 +107,7 @@
       "price": 18000,
       "stock": 30,
       "available": true,
-      "image": "assets/dishes/achichuk.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/-2017-03-08_Tomato%2C_basil_and_onion_salad%2C_Trimingham.JPG/960px--2017-03-08_Tomato%2C_basil_and_onion_salad%2C_Trimingham.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "dish_shurpa",
@@ -120,7 +120,7 @@
       "price": 34000,
       "stock": 20,
       "available": true,
-      "image": "assets/dishes/shurpa.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Bean_soup_with_tomatoes_and_red_peppers.jpeg/960px-Bean_soup_with_tomatoes_and_red_peppers.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "dish_samsa",
@@ -133,7 +133,7 @@
       "price": 24000,
       "stock": 35,
       "available": true,
-      "image": "assets/dishes/samsa.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/%27Parmuda%27-uzbek_samsa-02.jpg/960px-%27Parmuda%27-uzbek_samsa-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "dish_khachapuri",
@@ -146,7 +146,7 @@
       "price": 45000,
       "stock": 14,
       "available": true,
-      "image": "assets/dishes/khachapuri.svg"
+      "image": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Adjarian_Khachapuri_%284%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
     },
     {
       "id": "dish_lemonade",
@@ -159,7 +159,7 @@
       "price": 22000,
       "stock": 40,
       "available": true,
-      "image": "assets/dishes/lemonade.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/2020-03-05_19_54_23_A_glass_of_raspberry_lemonade_at_the_Applebee%27s_in_Fair_Lakes%2C_Fairfax_County%2C_Virginia.jpg/960px-2020-03-05_19_54_23_A_glass_of_raspberry_lemonade_at_the_Applebee%27s_in_Fair_Lakes%2C_Fairfax_County%2C_Virginia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "dish_tea",
@@ -172,7 +172,7 @@
       "price": 16000,
       "stock": 40,
       "available": true,
-      "image": "assets/dishes/tea.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Longjing_tea_steeping_in_gaiwan.jpg/330px-Longjing_tea_steeping_in_gaiwan.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "dish_medovik",
@@ -185,7 +185,7 @@
       "price": 28000,
       "stock": 12,
       "available": true,
-      "image": "assets/dishes/medovik.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Medovik.jpg/960px-Medovik.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "dish_cheesecake",
@@ -198,7 +198,7 @@
       "price": 36000,
       "stock": 10,
       "available": true,
-      "image": "assets/dishes/cheesecake.svg"
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Burnt_Bake_Cheesecake_Khas_Basque_Spanyol.jpg/960px-Burnt_Bake_Cheesecake_Khas_Basque_Spanyol.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     }
   ],
   "orders": {},
