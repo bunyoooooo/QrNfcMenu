@@ -184,10 +184,51 @@
     return postTelegram(token, chatId, '✅ <b>Подключение успешно!</b>\nСюда будут приходить заказы, вызовы официанта и статистика за день.');
   }
 
+  function initWebApp() {
+    let user = null;
+    try {
+      if (global.Telegram && global.Telegram.WebApp) {
+        global.Telegram.WebApp.ready();
+        global.Telegram.WebApp.expand();
+        if (global.Telegram.WebApp.initDataUnsafe && global.Telegram.WebApp.initDataUnsafe.user) {
+          user = global.Telegram.WebApp.initDataUnsafe.user;
+        }
+      }
+    } catch (_) {}
+    if (!user) {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const tgId = p.get('tg_id');
+        if (tgId) user = { id: Number(tgId) || tgId };
+      } catch (_) {}
+    }
+    return user;
+  }
+
+  async function notifyCustomerReady(order, db) {
+    const tg = db && db.settings && db.settings.telegram;
+    const chatId = order && order.customer && order.customer.tgUserId;
+    if (!tg || !tg.botToken || !chatId) return;
+    const restName = locRu(db.settings && db.settings.restaurantName) || 'QrNfcMenu';
+    const where = order.type === 'table'
+      ? ('Столик №' + escHtml(order.tableNumber))
+      : 'Доставка';
+    const msg =
+      '🔔 <b>Ваш заказ готов и ждёт, чтобы вы его забрали!</b>\n' +
+      escHtml(restName) + ' · #' + escHtml(order.shortCode) + ' (' + where + ')';
+    try {
+      await postTelegram(tg.botToken, chatId, msg);
+    } catch (e) {
+      console.warn('Telegram customer ready notification error:', e);
+    }
+  }
+
   global.TelegramNotify = {
+    initWebApp: initWebApp,
     getTodayStats: getTodayStats,
     notifyNewOrder: notifyNewOrder,
     notifyStatusChange: notifyStatusChange,
+    notifyCustomerReady: notifyCustomerReady,
     notifyWaiterCall: notifyWaiterCall,
     sendDailyReport: sendDailyReport,
     sendTest: sendTest

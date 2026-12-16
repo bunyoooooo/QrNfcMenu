@@ -777,7 +777,10 @@
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
-      if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+      if (global.TelegramNotify) {
+        global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+        if (status === 'ready') global.TelegramNotify.notifyCustomerReady(nextDb.orders[orderId], nextDb);
+      }
       return;
     }
 
@@ -786,7 +789,10 @@
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
-      if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+      if (global.TelegramNotify) {
+        global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+        if (status === 'ready') global.TelegramNotify.notifyCustomerReady(nextDb.orders[orderId], nextDb);
+      }
       return;
     }
 
@@ -795,12 +801,18 @@
       db = nextDb;
       lastSnapshot = JSON.stringify(db);
       notify();
-      if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+      if (global.TelegramNotify) {
+        global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+        if (status === 'ready') global.TelegramNotify.notifyCustomerReady(nextDb.orders[orderId], nextDb);
+      }
       return;
     }
 
     saveLocal(nextDb);
-    if (global.TelegramNotify) global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+    if (global.TelegramNotify) {
+      global.TelegramNotify.notifyStatusChange(nextDb.orders[orderId], status, nextDb);
+      if (status === 'ready') global.TelegramNotify.notifyCustomerReady(nextDb.orders[orderId], nextDb);
+    }
   }
 
   async function saveSection(section, value) {

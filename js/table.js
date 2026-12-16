@@ -92,7 +92,8 @@
         deliveryFee: 0,
         total: totals.total,
         customer: {
-          note: note
+          note: note,
+          tgUserId: (window.TelegramNotify && TelegramNotify.initWebApp() && TelegramNotify.initWebApp().id) || null
         }
       });
       menu.clearCart();

@@ -224,6 +224,7 @@
           phone: phone,
           address: address,
           note: note,
+          tgUserId: (window.TelegramNotify && TelegramNotify.initWebApp() && TelegramNotify.initWebApp().id) || null,
           geo: selectedGeo
             ? {
                 lat: selectedGeo.lat,
