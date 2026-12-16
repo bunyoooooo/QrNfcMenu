@@ -144,6 +144,12 @@
     if (!out.waiterCalls || typeof out.waiterCalls !== 'object') {
       out.waiterCalls = {};
     }
+    if (!out.shifts || typeof out.shifts !== 'object') {
+      out.shifts = {};
+    }
+    if (!out.disabledTables || typeof out.disabledTables !== 'object') {
+      out.disabledTables = {};
+    }
     return out;
   }
 
@@ -933,6 +939,146 @@
     await saveSection('settings', nextSettings);
   }
 
+  function getActiveShift() {
+    const map = (db && db.shifts) || {};
+    const list = Object.keys(map).map(function (id) { return map[id]; });
+    return list.find(function (s) { return s && (s.status === 'open' || s.status === 'pending_review'); }) || null;
+  }
+
+  function getShiftsList() {
+    const map = (db && db.shifts) || {};
+    return Object.keys(map)
+      .map(function (id) { return map[id]; })
+      .sort(function (a, b) { return (b.openedAt || 0) - (a.openedAt || 0); });
+  }
+
+  async function openShift(cashierName) {
+    const now = Date.now();
+    const shift = {
+      id: 'shift_' + now,
+      cashierName: String(cashierName || 'Кассир').trim(),
+      status: 'open',
+      openedAt: now,
+      closedAt: null,
+      confirmedAt: null,
+      cashTotal: 0,
+      cardTotal: 0,
+      clickTotal: 0,
+      totalRevenue: 0,
+      orderCount: 0
+    };
+    const nextDb = getDb();
+    nextDb.shifts[shift.id] = shift;
+    if (usingModularSdk && fbMod) {
+      await fbMod.writeShift(shift);
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else {
+      await saveSection('shifts', nextDb.shifts);
+    }
+    return shift;
+  }
+
+  async function requestCloseShift(shiftId) {
+    const nextDb = getDb();
+    const s = nextDb.shifts[shiftId];
+    if (!s) return;
+    const now = Date.now();
+    s.status = 'pending_review';
+    s.closedAt = now;
+    if (usingModularSdk && fbMod) {
+      await fbMod.updateShift(shiftId, { status: 'pending_review', closedAt: now });
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else {
+      await saveSection('shifts', nextDb.shifts);
+    }
+    if (global.TelegramNotify && global.TelegramNotify.notifyShiftCloseRequest) {
+      global.TelegramNotify.notifyShiftCloseRequest(s, nextDb);
+    }
+  }
+
+  async function confirmCloseShift(shiftId) {
+    const nextDb = getDb();
+    const s = nextDb.shifts[shiftId];
+    if (!s) return;
+    const now = Date.now();
+    s.status = 'closed';
+    s.confirmedAt = now;
+    if (usingModularSdk && fbMod) {
+      await fbMod.updateShift(shiftId, { status: 'closed', confirmedAt: now });
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else {
+      await saveSection('shifts', nextDb.shifts);
+    }
+  }
+
+  async function toggleTableDisabled(tableNum, disabled) {
+    const nextDb = getDb();
+    nextDb.disabledTables[String(tableNum)] = Boolean(disabled);
+    if (usingModularSdk && fbMod) {
+      await fbMod.setTableDisabled(tableNum, disabled);
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else {
+      await saveSection('disabledTables', nextDb.disabledTables);
+    }
+  }
+
+  async function completeOrderWithPayment(orderId, payment) {
+    const nextDb = getDb();
+    const order = nextDb.orders[orderId];
+    if (!order) return;
+    const now = Date.now();
+    const shift = getActiveShift();
+    const payObj = {
+      method: payment.method,
+      cash: Number(payment.cash || 0),
+      card: Number(payment.card || 0),
+      click: Number(payment.click || 0),
+      shiftId: shift ? shift.id : null
+    };
+    order.status = 'completed';
+    order.updatedAt = now;
+    order.payment = payObj;
+
+    if (shift && nextDb.shifts[shift.id]) {
+      const sh = nextDb.shifts[shift.id];
+      sh.cashTotal = Number(sh.cashTotal || 0) + payObj.cash;
+      sh.cardTotal = Number(sh.cardTotal || 0) + payObj.card;
+      sh.clickTotal = Number(sh.clickTotal || 0) + payObj.click;
+      sh.totalRevenue = Number(sh.totalRevenue || 0) + Number(order.total || 0);
+      sh.orderCount = Number(sh.orderCount || 0) + 1;
+    }
+
+    if (usingModularSdk && fbMod) {
+      await fbMod.writeOrder(order);
+      if (shift && nextDb.shifts[shift.id]) {
+        const sh = nextDb.shifts[shift.id];
+        await fbMod.updateShift(shift.id, {
+          cashTotal: sh.cashTotal,
+          cardTotal: sh.cardTotal,
+          clickTotal: sh.clickTotal,
+          totalRevenue: sh.totalRevenue,
+          orderCount: sh.orderCount
+        });
+      }
+      db = nextDb;
+      lastSnapshot = JSON.stringify(db);
+      notify();
+    } else {
+      await replaceWholeDb(nextDb);
+    }
+    if (global.TelegramNotify) {
+      global.TelegramNotify.notifyStatusChange(order, 'completed', nextDb);
+    }
+  }
+
   global.Store = {
     init,
     getDb,
@@ -940,6 +1086,13 @@
     subscribe,
     getOrdersList,
     getWaiterCallsList,
+    getActiveShift,
+    getShiftsList,
+    openShift,
+    requestCloseShift,
+    confirmCloseShift,
+    toggleTableDisabled,
+    completeOrderWithPayment,
     callWaiter,
     dismissWaiterCall,
     placeOrder,

@@ -202,5 +202,7 @@
     }
   ],
   "orders": {},
-  "waiterCalls": {}
+  "waiterCalls": {},
+  "shifts": {},
+  "disabledTables": {}
 }

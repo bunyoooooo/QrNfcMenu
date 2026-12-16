@@ -54,8 +54,8 @@ export function subscribeRealtime(onSectionUpdate, onError) {
     )
   );
 
-  // Real-time onValue subscriptions for waiter calls, dishes, categories, settings
-  ['waiterCalls', 'dishes', 'categories', 'settings'].forEach(function (section) {
+  // Real-time onValue subscriptions for waiter calls, dishes, categories, settings, shifts, disabledTables
+  ['waiterCalls', 'dishes', 'categories', 'settings', 'shifts', 'disabledTables'].forEach(function (section) {
     unsubs.push(
       onValue(
         ref(db, '/' + section),
@@ -112,4 +112,16 @@ export async function writeSection(section, value) {
 
 export async function writeWholeDb(wholeDb) {
   await set(ref(ensureDb(), '/'), wholeDb);
+}
+
+export async function writeShift(shift) {
+  await set(ref(ensureDb(), '/shifts/' + shift.id), shift);
+}
+
+export async function updateShift(shiftId, patch) {
+  await update(ref(ensureDb(), '/shifts/' + shiftId), patch);
+}
+
+export async function setTableDisabled(tableNum, disabled) {
+  await set(ref(ensureDb(), '/disabledTables/' + String(tableNum)), Boolean(disabled));
 }

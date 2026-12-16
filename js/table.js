@@ -115,6 +115,25 @@
 
   function renderTableOrders(db) {
     if (!tableNumber) return;
+    const isDisabled = Boolean(db.disabledTables && db.disabledTables[String(tableNumber)]);
+    const mainWrap = document.getElementById('tableMainWrap');
+    let closedBox = document.getElementById('tableClosedNotice');
+    if (isDisabled) {
+      if (!closedBox) {
+        closedBox = document.createElement('section');
+        closedBox.id = 'tableClosedNotice';
+        closedBox.className = 'panel-card';
+        closedBox.style.cssText = 'max-width:460px;margin:36px auto;text-align:center;';
+        closedBox.innerHTML = '<h2>Столик №' + tableNumber + ' временно закрыт</h2><p class="muted">Обратитесь к официанту или кассиру.</p>';
+        mainWrap.parentNode.insertBefore(closedBox, mainWrap);
+      }
+      closedBox.classList.remove('hidden');
+      mainWrap.classList.add('hidden');
+      return;
+    } else if (closedBox) {
+      closedBox.classList.add('hidden');
+      mainWrap.classList.remove('hidden');
+    }
     const allOrders = Store.getOrdersList();
     const tableOrders = allOrders.filter(function (o) {
       return o.type === 'table' && Number(o.tableNumber) === tableNumber && o.status !== 'completed';

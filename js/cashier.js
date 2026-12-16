@@ -101,29 +101,57 @@
     const orders = Store.getOrdersList();
     const waiterCalls = Store.getWaiterCallsList ? Store.getWaiterCallsList() : [];
 
-    // Stats & Telegram report button
+    // Shift Stats (ONLY current active shift)
     const statsBar = document.getElementById('cashierStatsBar');
-    const syncInfo = Store.getSyncInfo();
-    if (statsBar && window.TelegramNotify) {
-      const stats = TelegramNotify.getTodayStats(db);
-      let warnHtml = '';
-      if (syncInfo.error) {
-        warnHtml =
-          '<div class="panel-card" style="width:100%;margin:4px 0 0;padding:10px 14px;border-left:4px solid var(--danger);background:var(--danger-soft);">' +
-          '<strong>Ошибка синхронизации (' + UI.escapeHtml(syncInfo.error) + ').</strong> Проверьте URL и правила доступа Firebase в <a href="admin.html">Админ-панели</a>.' +
-          '</div>';
-      } else if (!syncInfo.syncProvider || syncInfo.syncProvider === 'none' || !syncInfo.syncUrl) {
-        warnHtml =
-          '<div class="panel-card" style="width:100%;margin:4px 0 0;padding:10px 14px;border-left:4px solid var(--warning);background:var(--warning-soft);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
-          '<span style="font-size:0.88rem;"><strong>Локальный режим:</strong> сейчас видны заказы только с этого устройства. Чтобы получать заказы с других телефонов, подключите бесплатный Firebase (0 ₽) в админке.</span>' +
-          '<a href="admin.html" class="btn btn-warning btn-sm">Настроить в админке</a>' +
+    const activeShift = Store.getActiveShift ? Store.getActiveShift() : null;
+    const currency = db.settings.currency || 'сум';
+    if (statsBar) {
+      if (!activeShift) {
+        statsBar.innerHTML =
+          '<div class="panel-card" style="width:100%;margin:0;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">' +
+          '<strong>Смена не открыта</strong>' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+          '<input id="shiftCashierName" class="input" style="width:180px;" placeholder="Имя кассира" value="Кассир 1" />' +
+          '<button type="button" id="openShiftBtn" class="btn btn-primary btn-sm">▶ Открыть смену</button>' +
+          '<button type="button" id="manageTablesBtn" class="btn btn-secondary btn-sm">🪑 Столики</button>' +
+          '</div></div>';
+        document.getElementById('openShiftBtn').onclick = async function () {
+          const name = document.getElementById('shiftCashierName').value.trim() || 'Кассир';
+          await Store.openShift(name);
+          UI.showToast('Смена открыта!', 'success');
+        };
+      } else if (activeShift.status === 'open') {
+        statsBar.innerHTML =
+          '<div class="panel-card" style="width:100%;margin:0;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+          '<span class="pill pill-success">▶ Смена: ' + UI.escapeHtml(activeShift.cashierName) + '</span>' +
+          '<span class="pill">Заказов: ' + Number(activeShift.orderCount || 0) + '</span>' +
+          '<span class="pill pill-accent">Выручка смены: ' + UI.escapeHtml(I18n.formatPrice(activeShift.totalRevenue || 0, currency)) + '</span>' +
+          '<span class="muted" style="font-size:0.84rem;">Нал: ' + UI.escapeHtml(I18n.formatPrice(activeShift.cashTotal || 0, currency)) +
+          ' · Карта: ' + UI.escapeHtml(I18n.formatPrice(activeShift.cardTotal || 0, currency)) +
+          ' · Click: ' + UI.escapeHtml(I18n.formatPrice(activeShift.clickTotal || 0, currency)) + '</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" id="manageTablesBtn" class="btn btn-secondary btn-sm">🪑 Столики</button>' +
+          '<button type="button" id="closeShiftBtn" class="btn btn-warning btn-sm">⏹ Завершить смену</button>' +
+          '</div></div>';
+        document.getElementById('closeShiftBtn').onclick = async function () {
+          await Store.requestCloseShift(activeShift.id);
+          UI.showToast('Смена отправлена на проверку руководителю!', 'success');
+        };
+      } else {
+        statsBar.innerHTML =
+          '<div class="panel-card" style="width:100%;margin:0;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warning-soft);">' +
+          '<div><strong>⏳ Смена (' + UI.escapeHtml(activeShift.cashierName) + ') ожидает подтверждения руководителя</strong>' +
+          '<div class="muted" style="font-size:0.85rem;">Итого: ' + UI.escapeHtml(I18n.formatPrice(activeShift.totalRevenue || 0, currency)) +
+          ' (Нал: ' + UI.escapeHtml(I18n.formatPrice(activeShift.cashTotal || 0, currency)) +
+          ', Карта: ' + UI.escapeHtml(I18n.formatPrice(activeShift.cardTotal || 0, currency)) +
+          ', Click: ' + UI.escapeHtml(I18n.formatPrice(activeShift.clickTotal || 0, currency)) + ')</div></div>' +
+          '<button type="button" id="manageTablesBtn" class="btn btn-secondary btn-sm">🪑 Столики</button>' +
           '</div>';
       }
-      statsBar.innerHTML =
-        '<span class="pill">' + UI.escapeHtml(I18n.t('todayStatsLabel', {
-          n: stats.totalCount,
-          sum: I18n.formatPrice(stats.revenue, db.settings.currency || 'сум')
-        })) + '</span>' + warnHtml;
+      const mtBtn = document.getElementById('manageTablesBtn');
+      if (mtBtn) mtBtn.onclick = openTablesModal;
     }
     const tgBtn = document.getElementById('tgReportBtn');
     const tgCfg = db.settings && db.settings.telegram;
@@ -237,7 +265,7 @@
       } else if (o.status === 'kitchen') {
         actionBtn = '<button type="button" class="btn btn-success" style="flex:1;" data-status="ready" data-id="' + UI.escapeHtml(o.id) + '">✅ ' + UI.escapeHtml(I18n.t('markReady')) + '</button>';
       } else if (o.status === 'ready') {
-        actionBtn = '<button type="button" class="btn btn-secondary" style="flex:1;" data-status="completed" data-id="' + UI.escapeHtml(o.id) + '">✔ ' + UI.escapeHtml(I18n.t('markCompleted')) + '</button>';
+        actionBtn = '<button type="button" class="btn btn-secondary" style="flex:1;" data-pay="' + UI.escapeHtml(o.id) + '">✔ ' + UI.escapeHtml(I18n.t('markCompleted')) + '</button>';
       }
 
       return (
@@ -276,6 +304,13 @@
       });
     });
 
+    grid.querySelectorAll('[data-pay]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const order = Store.getDb().orders[btn.getAttribute('data-pay')];
+        if (order) openPaymentModal(order);
+      });
+    });
+
     grid.querySelectorAll('[data-print]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const id = btn.getAttribute('data-print');
@@ -283,6 +318,72 @@
         if (order) openTicket(order, Store.getDb());
       });
     });
+  }
+
+  let payingOrder = null;
+
+  function openPaymentModal(order) {
+    payingOrder = order;
+    const currency = Store.getDb().settings.currency || 'сум';
+    document.getElementById('payModalTitle').textContent = 'Оплата заказа #' + order.shortCode;
+    document.getElementById('payOrderSummary').textContent = 'К оплате: ' + I18n.formatPrice(order.total, currency);
+    document.getElementById('splitPayForm').classList.add('hidden');
+    document.getElementById('splitCash').value = '0';
+    document.getElementById('splitCard').value = '0';
+    document.getElementById('splitClick').value = '0';
+    updateSplitRemaining();
+    document.getElementById('paymentModal').classList.remove('hidden');
+  }
+
+  function updateSplitRemaining() {
+    if (!payingOrder) return;
+    const cash = Number(document.getElementById('splitCash').value || 0);
+    const card = Number(document.getElementById('splitCard').value || 0);
+    const click = Number(document.getElementById('splitClick').value || 0);
+    const diff = Number(payingOrder.total || 0) - (cash + card + click);
+    const el = document.getElementById('splitRemaining');
+    const currency = Store.getDb().settings.currency || 'сум';
+    el.textContent = diff === 0
+      ? '✓ Сумма сходится'
+      : (diff > 0 ? 'Осталось распределить: ' + I18n.formatPrice(diff, currency) : 'Перебор: ' + I18n.formatPrice(Math.abs(diff), currency));
+  }
+
+  async function submitPayment(method, cash, card, click) {
+    if (!payingOrder) return;
+    await Store.completeOrderWithPayment(payingOrder.id, {
+      method: method,
+      cash: cash,
+      card: card,
+      click: click
+    });
+    document.getElementById('paymentModal').classList.add('hidden');
+    payingOrder = null;
+    UI.showToast('Оплата принята, заказ завершён!', 'success');
+  }
+
+  function openTablesModal() {
+    const db = Store.getDb();
+    const count = (db.settings.cashier && db.settings.cashier.tableCount) || 12;
+    const disabled = db.disabledTables || {};
+    const grid = document.getElementById('tablesToggleGrid');
+    let html = '';
+    for (let i = 1; i <= count; i++) {
+      const isOff = Boolean(disabled[String(i)]);
+      html +=
+        '<button type="button" class="btn ' + (isOff ? 'btn-danger' : 'btn-success') + ' btn-sm" data-ttoggle="' + i + '">' +
+        'Столик №' + i + ' · ' + (isOff ? 'Выкл' : 'Вкл') +
+        '</button>';
+    }
+    grid.innerHTML = html;
+    grid.querySelectorAll('[data-ttoggle]').forEach(function (b) {
+      b.onclick = async function () {
+        const num = b.getAttribute('data-ttoggle');
+        const curOff = Boolean((Store.getDb().disabledTables || {})[num]);
+        await Store.toggleTableDisabled(num, !curOff);
+        openTablesModal();
+      };
+    });
+    document.getElementById('tablesModal').classList.remove('hidden');
   }
 
   async function boot() {
@@ -315,6 +416,40 @@
     document.getElementById('doPrintBtn').addEventListener('click', function () {
       window.print();
     });
+
+    document.getElementById('closePayModal').onclick = function () {
+      document.getElementById('paymentModal').classList.add('hidden');
+    };
+    document.getElementById('payCashBtn').onclick = function () {
+      if (payingOrder) submitPayment('cash', payingOrder.total, 0, 0);
+    };
+    document.getElementById('payCardBtn').onclick = function () {
+      if (payingOrder) submitPayment('card', 0, payingOrder.total, 0);
+    };
+    document.getElementById('payClickBtn').onclick = function () {
+      if (payingOrder) submitPayment('click', 0, 0, payingOrder.total);
+    };
+    document.getElementById('paySplitToggleBtn').onclick = function () {
+      document.getElementById('splitPayForm').classList.toggle('hidden');
+    };
+    ['splitCash', 'splitCard', 'splitClick'].forEach(function (id) {
+      document.getElementById(id).oninput = updateSplitRemaining;
+    });
+    document.getElementById('splitPayForm').onsubmit = function (e) {
+      e.preventDefault();
+      if (!payingOrder) return;
+      const cash = Number(document.getElementById('splitCash').value || 0);
+      const card = Number(document.getElementById('splitCard').value || 0);
+      const click = Number(document.getElementById('splitClick').value || 0);
+      if (cash + card + click !== Number(payingOrder.total || 0)) {
+        UI.showToast('Сумма раздельной оплаты должна совпадать с итогом заказа!', 'error');
+        return;
+      }
+      submitPayment('split', cash, card, click);
+    };
+    document.getElementById('closeTablesModal').onclick = function () {
+      document.getElementById('tablesModal').classList.add('hidden');
+    };
 
     Store.subscribe(renderAll);
   }

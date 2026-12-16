@@ -223,6 +223,26 @@
     }
   }
 
+  async function notifyShiftCloseRequest(shift, db) {
+    const tg = db && db.settings && db.settings.telegram;
+    if (!tg || !tg.enabled || !tg.botToken || !tg.chatId) return;
+    const currency = (db.settings && db.settings.currency) || 'сум';
+    const msg =
+      '🧾 <b>ЗАКРЫТИЕ СМЕНЫ КАССИРА</b>\n' +
+      'Кассир: <b>' + escHtml(shift.cashierName) + '</b>\n' +
+      'Заказов за смену: <b>' + Number(shift.orderCount || 0) + '</b>\n' +
+      '• Наличные: <b>' + Number(shift.cashTotal || 0).toLocaleString('ru-RU') + ' ' + escHtml(currency) + '</b>\n' +
+      '• Карта: <b>' + Number(shift.cardTotal || 0).toLocaleString('ru-RU') + ' ' + escHtml(currency) + '</b>\n' +
+      '• Click: <b>' + Number(shift.clickTotal || 0).toLocaleString('ru-RU') + ' ' + escHtml(currency) + '</b>\n' +
+      '💰 Итого за смену: <b>' + Number(shift.totalRevenue || 0).toLocaleString('ru-RU') + ' ' + escHtml(currency) + '</b>\n\n' +
+      '<i>Подтвердите сверку кассы в Админ-панели → Смены кассиров.</i>';
+    try {
+      await postTelegram(tg.botToken, tg.chatId, msg);
+    } catch (e) {
+      console.warn('Telegram shift close error:', e);
+    }
+  }
+
   global.TelegramNotify = {
     initWebApp: initWebApp,
     getTodayStats: getTodayStats,
@@ -230,6 +250,7 @@
     notifyStatusChange: notifyStatusChange,
     notifyCustomerReady: notifyCustomerReady,
     notifyWaiterCall: notifyWaiterCall,
+    notifyShiftCloseRequest: notifyShiftCloseRequest,
     sendDailyReport: sendDailyReport,
     sendTest: sendTest
   };

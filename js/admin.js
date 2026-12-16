@@ -90,6 +90,7 @@
       { id: 'categories', label: I18n.t('tabCategories') },
       { id: 'appearance', label: I18n.t('tabAppearance') },
       { id: 'cashier', label: I18n.t('tabCashier') },
+      { id: 'shifts', label: 'Смены кассиров' },
       { id: 'telegram', label: I18n.t('tabTelegram') },
       { id: 'links', label: I18n.t('tabLinks') },
       { id: 'security', label: I18n.t('tabSecurityAndData') }
@@ -716,6 +717,57 @@
     };
   }
 
+  function renderShiftsTab(db, root) {
+    const shifts = Store.getShiftsList ? Store.getShiftsList() : [];
+    const currency = db.settings.currency || 'сум';
+    if (!shifts.length) {
+      root.innerHTML = '<div class="panel-card muted">Смен пока не было. Кассир может открыть смену на странице кассы.</div>';
+      return;
+    }
+    root.innerHTML =
+      '<div class="panel-card">' +
+      '<h3 style="margin-top:0;">Смены кассиров и сверка кассы</h3>' +
+      '<div class="form-grid">' +
+      shifts.map(function (s) {
+        const badge = s.status === 'pending_review'
+          ? '<span class="pill pill-warning">⏳ Ожидает подтверждения</span>'
+          : (s.status === 'open'
+            ? '<span class="pill pill-success">▶ Открыта</span>'
+            : '<span class="pill">✔ Закрыта и сверена</span>');
+        return (
+          '<div class="panel-card" style="margin:0;border:1px solid var(--border);">' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<strong>' + UI.escapeHtml(s.cashierName) + '</strong> ' + badge +
+          '</div>' +
+          '<div class="muted" style="font-size:0.85rem;margin-bottom:8px;">' +
+          'Открыта: ' + UI.escapeHtml(new Date(s.openedAt).toLocaleString('ru-RU')) +
+          (s.closedAt ? ' · Завершена: ' + UI.escapeHtml(new Date(s.closedAt).toLocaleString('ru-RU')) : '') +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.92rem;margin-bottom:10px;">' +
+          '<span>Заказов: <strong>' + Number(s.orderCount || 0) + '</strong></span>' +
+          '<span>💵 Нал: <strong>' + UI.escapeHtml(I18n.formatPrice(s.cashTotal || 0, currency)) + '</strong></span>' +
+          '<span>💳 Карта: <strong>' + UI.escapeHtml(I18n.formatPrice(s.cardTotal || 0, currency)) + '</strong></span>' +
+          '<span>📱 Click: <strong>' + UI.escapeHtml(I18n.formatPrice(s.clickTotal || 0, currency)) + '</strong></span>' +
+          '<span>💰 Итого: <strong>' + UI.escapeHtml(I18n.formatPrice(s.totalRevenue || 0, currency)) + '</strong></span>' +
+          '</div>' +
+          (s.status === 'pending_review'
+            ? '<button type="button" class="btn btn-success btn-sm" data-sconfirm="' + UI.escapeHtml(s.id) + '">✅ Сверил с кассой — Подтвердить и закрыть смену</button>'
+            : '') +
+          '</div>'
+        );
+      }).join('') +
+      '</div></div>';
+
+    root.querySelectorAll('[data-sconfirm]').forEach(function (btn) {
+      btn.onclick = async function () {
+        btn.disabled = true;
+        await Store.confirmCloseShift(btn.getAttribute('data-sconfirm'));
+        UI.showToast('Смена подтверждена и закрыта!', 'success');
+        renderWorkspace();
+      };
+    });
+  }
+
   function renderWorkspace() {
     const db = Store.getDb();
     renderHeader();
@@ -726,6 +778,7 @@
     else if (activeTab === 'categories') renderCategoriesTab(db, root);
     else if (activeTab === 'appearance') renderAppearanceTab(db, root);
     else if (activeTab === 'cashier') renderCashierSettingsTab(db, root);
+    else if (activeTab === 'shifts') renderShiftsTab(db, root);
     else if (activeTab === 'telegram') renderTelegramTab(db, root);
     else if (activeTab === 'links') renderLinksTab(db, root);
     else renderSecurityTab(db, root);

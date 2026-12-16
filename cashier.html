@@ -51,6 +51,40 @@
     </div>
   </div>
 
+  <div id="paymentModal" class="modal-backdrop hidden no-print">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 id="payModalTitle">Оплата заказа</h3>
+        <button type="button" id="closePayModal" class="btn btn-secondary btn-icon">✕</button>
+      </div>
+      <div id="payOrderSummary" style="font-weight:700;font-size:1.1rem;margin-bottom:14px;"></div>
+      <div class="form-grid" style="gap:10px;margin-bottom:14px;">
+        <button type="button" id="payCashBtn" class="btn btn-success">💵 Наличные</button>
+        <button type="button" id="payCardBtn" class="btn btn-primary">💳 Карта</button>
+        <button type="button" id="payClickBtn" class="btn btn-secondary">📱 Click</button>
+        <button type="button" id="paySplitToggleBtn" class="btn btn-warning">✂️ Раздельная оплата</button>
+      </div>
+      <form id="splitPayForm" class="form-grid hidden" style="border-top:1px solid var(--border);padding-top:12px;">
+        <div class="field"><label>Наличные</label><input id="splitCash" class="input" type="number" min="0" step="500" value="0" /></div>
+        <div class="field"><label>Карта</label><input id="splitCard" class="input" type="number" min="0" step="500" value="0" /></div>
+        <div class="field"><label>Click</label><input id="splitClick" class="input" type="number" min="0" step="500" value="0" /></div>
+        <div id="splitRemaining" class="muted" style="font-size:0.88rem;font-weight:700;"></div>
+        <button type="submit" class="btn btn-primary">Подтвердить раздельную оплату</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="tablesModal" class="modal-backdrop hidden no-print">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-head">
+        <h3>Управление столиками</h3>
+        <button type="button" id="closeTablesModal" class="btn btn-secondary btn-icon">✕</button>
+      </div>
+      <p class="muted" style="margin-top:0;font-size:0.88rem;">Нажмите на столик, чтобы включить или временно выключить его для заказов.</p>
+      <div id="tablesToggleGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;"></div>
+    </div>
+  </div>
+
   <script src="js/i18n.js"></script>
   <script src="js/telegram.js"></script>
   <script src="js/store.js"></script>
