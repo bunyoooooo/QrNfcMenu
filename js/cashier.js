@@ -211,7 +211,6 @@
 
     const grid = document.getElementById('cashierGrid');
     grid.className = 'cashier-grid ' + (cashierCfg.compactMode ? 'compact' : '');
-    const currency = db.settings.currency || 'сум';
 
     const filtered = orders.filter(function (o) {
       if (activeTab === 'active') return o.status !== 'completed';
