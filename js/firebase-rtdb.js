@@ -9,14 +9,14 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyCa5mX_o6KJGfjfUP76mJL4CVul9AVg_Ow",
-  authDomain: "qr-menu-os.firebaseapp.com",
-  databaseURL: "https://qr-menu-os-default-rtdb.firebaseio.com",
-  projectId: "qr-menu-os",
-  storageBucket: "qr-menu-os.firebasestorage.app",
-  messagingSenderId: "516559639203",
-  appId: "1:516559639203:web:78d1e4c87faa027b6d2516",
-  measurementId: "G-ZPHT7Z2TKG"
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: "",
+  measurementId: ""
 };
 
 let rtdb = null;
